@@ -277,12 +277,12 @@ final class ClaudeLink {
 /// Finds Claude's answer in what you pasted: the answer by itself, or a whole message with words around it.
 enum PastedAnswer {
     enum Problem: LocalizedError {
-        case nothing, noCut, old
+        case nothing, noAnswer, old
 
         var errorDescription: String? {
             switch self {
             case .nothing: "There is nothing to paste yet. In Claude, copy the whole answer, then come back here. If macOS asks whether \(Brand.name) may paste, allow it."
-            case .noCut: "There is no cut in what you pasted. In Claude, copy the whole answer, then paste it here."
+            case .noAnswer: "There is no answer to this question in what you pasted. In Claude, copy the whole answer, then paste it here."
             case .old: "That is the answer to an earlier question. In Claude, copy the newest one, then paste it here."
             }
         }
@@ -292,18 +292,18 @@ enum PastedAnswer {
         var ticket: String?
         var reply: CutReply
 
-        private enum Keys: String, CodingKey { case ticket, shots, broll, shorts }
+        private enum Keys: String, CodingKey { case ticket, shots, broll, shorts, post }
 
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: Keys.self)
-            guard c.contains(.shots) || c.contains(.broll) || c.contains(.shorts) else { throw Problem.noCut }
+            guard [Keys.shots, .broll, .shorts, .post].contains(where: c.contains) else { throw Problem.noAnswer }
             ticket = try? c.decode(String.self, forKey: .ticket)
             reply = try CutReply(from: decoder)
         }
     }
 
     static func read(_ text: String, ticket: String) throws -> CutReply {
-        guard text.utf8.count < 2_000_000 else { throw Problem.noCut }
+        guard text.utf8.count < 2_000_000 else { throw Problem.noAnswer }
         let decoder = JSONDecoder()
         // Claude types this one out by itself, so a comma too many is fine.
         decoder.allowsJSON5 = true
@@ -313,7 +313,7 @@ enum PastedAnswer {
             if answer.ticket == nil || answer.ticket == ticket { return answer.reply }
             isOld = true
         }
-        throw isOld ? Problem.old : Problem.noCut
+        throw isOld ? Problem.old : Problem.noAnswer
     }
 
     /// What is in the code blocks, the last one first, and then all of it. Each from its first { to its last }.

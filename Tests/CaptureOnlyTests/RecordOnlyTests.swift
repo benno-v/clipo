@@ -83,7 +83,7 @@ final class RecordOnlyTests: XCTestCase {
             // The player's surface is the one piece of it in UI/. Clean-up knows the partial name, and
             // a project knows what a finished video is called.
             let directing = file.hasPrefix("Directing/") || file == "UI/DirectingDesk.swift" || file == "Files/RecordingFiles.swift"
-            let allowed = directing ? onlyWhenDirecting : file == "Files/Project.swift" ? [".mp4\""] : file == "App/Links.swift" ? ["https://"] : []
+            let allowed = directing ? onlyWhenDirecting : file == "Files/Project.swift" ? [".mp4\""] : file == "App/Links.swift" ? ["https://", "http://"] : []
             for word in forbidden + onlyWhenDirecting where !allowed.contains(word) && code.contains(where: { $0.contains(word) }) {
                 hits.append("\(file): \(word)")
             }

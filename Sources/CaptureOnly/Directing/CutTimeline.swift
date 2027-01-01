@@ -358,11 +358,13 @@ struct CutTimeline: Sendable, Equatable {
         }
         if let last = good.last, good.count > 1, duration - last.start < 10 { good.removeLast() }
         guard good.count >= 3 else { return nil }
-        return good.map { chapter in
-            let s = Int(chapter.start)
-            let time = s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String(format: "%d:%02d", s / 60, s % 60)
-            return "\(time) \(chapter.name)"
-        }.joined(separator: "\n")
+        return good.map { "\(Self.clock($0.start)) \($0.name)" }.joined(separator: "\n")
+    }
+
+    /// "4:05", or "1:04:05" after an hour, the way YouTube wants it.
+    static func clock(_ t: Double) -> String {
+        let s = Int(t)
+        return s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String(format: "%d:%02d", s / 60, s % 60)
     }
 }
 

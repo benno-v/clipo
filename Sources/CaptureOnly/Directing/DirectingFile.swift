@@ -25,6 +25,17 @@ struct Video: Codable, Sendable, Equatable, Identifiable {
     var current = 0
     var captions = true
     var music: Music?
+    /// The finished video that was made last.
+    var made: Made?
+    /// What you need to post it.
+    var post: Post?
+
+    struct Made: Codable, Sendable, Equatable {
+        /// Its name in the project's Full size or Shorts folder.
+        var file: String
+        /// What the video was like then, see `DirectingFile.fingerprint`.
+        var fingerprint: String
+    }
 
     var cut: Cut? { cuts.indices.contains(current) ? cuts[current] : nil }
 
@@ -32,13 +43,13 @@ struct Video: Codable, Sendable, Equatable, Identifiable {
 }
 
 extension Video {
-    private enum CodingKeys: String, CodingKey { case id, format, name, cuts, current, captions, music }
+    private enum CodingKeys: String, CodingKey { case id, format, name, cuts, current, captions, music, made, post }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(id: c.value(.id, or: 0), format: try c.decode(VideoFormat.self, forKey: .format), name: c.value(.name, or: ""),
                   cuts: try c.decode([Cut].self, forKey: .cuts), current: c.value(.current, or: 0), captions: c.value(.captions, or: true),
-                  music: c.value(.music, or: nil))
+                  music: c.value(.music, or: nil), made: c.value(.made, or: nil), post: c.value(.post, or: nil))
     }
 }
 
@@ -152,6 +163,8 @@ struct DirectingFile: Codable, Sendable, Equatable {
             good.cuts = cuts
             good.current = min(max(video.current, 0), cuts.count - 1)
             good.music = video.music?.checked
+            if let made = video.made, !PostFolder.isPlain(made.file) { good.made = nil }
+            good.post = video.post?.checked
             goodVideos.append(good)
         }
         guard !goodLines.isEmpty, !goodVideos.isEmpty else { return nil }

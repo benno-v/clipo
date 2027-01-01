@@ -23,6 +23,7 @@ enum CutPrompt {
         "name":{"type":"string"},"why":{"type":"string"},"shots":\(shots)}}},\
         "fixes":{"type":"array","items":{"type":"object","required":["line","heard","meant"],"properties":{\
         "line":{"type":"string"},"heard":{"type":"string"},"meant":{"type":"string"}}}},\
+        "post":\(PostPrompt.schema),\
         "said":{"type":"string"},"rule":{"type":"string"},"ask":{"type":"string"}}}
         """
 
@@ -67,14 +68,14 @@ enum CutPrompt {
         return all
     }
 
-    private static func json(_ value: some Encodable) -> String {
+    static func json(_ value: some Encodable) -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         return (try? encoder.encode(value)).map { String(decoding: $0, as: UTF8.self) } ?? "[]"
     }
 
     /// Words that are only material can't end the part they are in, such as with </TAKE>.
-    private static func material(_ text: String) -> String {
+    static func material(_ text: String) -> String {
         text.replacingOccurrences(of: "<", with: "‹").replacingOccurrences(of: ">", with: "›")
     }
 
@@ -245,11 +246,13 @@ struct CutReply: Decodable, Sendable {
     var broll: [Broll]?
     var shorts: [Short] = []
     var fixes: [WordFix] = []
+    /// What goes with a finished video, see `PostPrompt`.
+    var post: PostReply?
     var said = ""
     var rule = ""
     var ask = ""
 
-    private enum Keys: String, CodingKey { case shots, broll, shorts, fixes, said, rule, ask }
+    private enum Keys: String, CodingKey { case shots, broll, shorts, fixes, post, said, rule, ask }
     private struct LooseShot: Decodable {
         var line: String?, to: String?, layout: String?, zoom: Bool?, title: String?, chapter: String?, speed: Double?
 
@@ -277,6 +280,7 @@ struct CutReply: Decodable, Sendable {
             Short(name: $0.name ?? "", why: $0.why ?? "", shots: ($0.shots ?? []).compactMap(\.stretch))
         }
         fixes = (try? c.decode([WordFix].self, forKey: .fixes)) ?? []
+        post = try? c.decode(PostReply.self, forKey: .post)
         said = (try? c.decode(String.self, forKey: .said)) ?? ""
         rule = (try? c.decode(String.self, forKey: .rule)) ?? ""
         ask = (try? c.decode(String.self, forKey: .ask)) ?? ""

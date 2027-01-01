@@ -7,6 +7,7 @@ import Foundation
 ///       Recordings/Recording 2026-12-29 at 15.04.05/   the untouched files, and your cuts
 ///       Full size/      finished videos, 16:9
 ///       Shorts/         finished videos, 9:16
+///       Ready to post/  for each video a folder with its pictures and texts, see `PostFolder`
 ///       Clips/          copies of your own videos
 ///       Music/          copies of your own songs
 ///       .project.json   hidden, shows that the app made this folder
@@ -16,7 +17,7 @@ import Foundation
 struct Project: Identifiable, Hashable, Sendable {
     /// The folders that the app makes in every project.
     enum Part: String, CaseIterable, Sendable {
-        case recordings = "Recordings", fullSize = "Full size", shorts = "Shorts", clips = "Clips", music = "Music"
+        case recordings = "Recordings", fullSize = "Full size", shorts = "Shorts", posts = "Ready to post", clips = "Clips", music = "Music"
     }
 
     struct Refused: LocalizedError {
@@ -67,6 +68,7 @@ struct Project: Identifiable, Hashable, Sendable {
         guard isEarlier else { return folder.appendingPathComponent(part.rawValue, isDirectory: true) }
         switch part {
         case .recordings, .fullSize, .shorts: return folder
+        case .posts: return folder.appendingPathComponent(part.rawValue, isDirectory: true)
         case .clips, .music: return folder.appendingPathComponent("Your files", isDirectory: true).appendingPathComponent(part.rawValue, isDirectory: true)
         }
     }
@@ -78,12 +80,12 @@ struct Project: Identifiable, Hashable, Sendable {
         }
     }
 
-    private static func isFolder(_ url: URL) -> Bool {
+    static func isFolder(_ url: URL) -> Bool {
         var isFolder: ObjCBool = false
         return FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) && isFolder.boolValue && !RecordingFiles.isSymbolicLink(url)
     }
 
-    fileprivate static func isFile(_ url: URL) -> Bool {
+    static func isFile(_ url: URL) -> Bool {
         var isFolder: ObjCBool = false
         return FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) && !isFolder.boolValue && !RecordingFiles.isSymbolicLink(url)
     }
@@ -126,7 +128,7 @@ struct Project: Identifiable, Hashable, Sendable {
     }
 
     /// A place that isn't taken yet.
-    private static func free(_ name: String, in folder: URL, ending: String = "", number: (Int) -> String = { " \($0)" }) throws -> URL {
+    static func free(_ name: String, in folder: URL, ending: String = "", number: (Int) -> String = { " \($0)" }) throws -> URL {
         for n in 1...9999 {
             let url = folder.appendingPathComponent(name + (n == 1 ? "" : number(n)) + ending, isDirectory: ending.isEmpty)
             if !FileManager.default.fileExists(atPath: url.path), !RecordingFiles.isSymbolicLink(url) { return url }
@@ -137,19 +139,25 @@ struct Project: Identifiable, Hashable, Sendable {
     /// Gives the project, and so its folder, another name.
     func renamed(to name: String) throws -> Project {
         try check()
-        let name = Self.clean(name), work = folder.deletingLastPathComponent()
+        let name = Self.clean(name)
         guard !isEarlier, !name.isEmpty, name != self.name else { return self }
-        var from = folder, to = work.appendingPathComponent(name, isDirectory: true)
+        return Project(try Self.rename(folder, to: name), isEarlier: false)
+    }
+
+    /// Gives a folder, or a file with this ending, another name. One that is taken gets a number.
+    static func rename(_ old: URL, to name: String, ending: String = "") throws -> URL {
+        let place = old.deletingLastPathComponent()
+        var from = old, to = place.appendingPathComponent(name + ending, isDirectory: ending.isEmpty)
         if RecordingFiles.isSameFile(from, to) {
             // Only other capitals. To most drives that is the same name, so it goes by way of another one.
-            let between = try Self.free(name + " (new name)", in: work)
+            let between = try free(name + " (new name)", in: place, ending: ending)
             try FileManager.default.moveItem(at: from, to: between)
             from = between
         } else {
-            to = try Self.free(name, in: work)
+            to = try free(name, in: place, ending: ending)
         }
         try FileManager.default.moveItem(at: from, to: to)
-        return Project(to, isEarlier: false)
+        return to
     }
 
     // MARK: - New files
@@ -188,6 +196,13 @@ struct Project: Identifiable, Hashable, Sendable {
         let place = folder(video.format == .wide ? .fullSize : .shorts)
         try RecordingFiles.prepareRecordingsFolder(at: place)
         return try Self.free("\(title(of: video)), cut \(cut)", in: place, ending: ".mp4") { " (\($0))" }
+    }
+
+    /// The finished video that was made last, if it is still there.
+    func finished(_ video: Video) -> URL? {
+        guard let made = video.made, PostFolder.isPlain(made.file) else { return nil }
+        let place = folder(video.format == .wide ? .fullSize : .shorts), file = place.appendingPathComponent(made.file)
+        return !RecordingFiles.isSymbolicLink(place) && Self.isFile(file) ? file : nil
     }
 
     /// The name you gave the video, or else the project's name.
@@ -290,7 +305,7 @@ struct Project: Identifiable, Hashable, Sendable {
     // MARK: - Throwing away
 
     /// Puts something from this project in the Bin. Nothing outside it, and never by way of a link.
-    private func discard(_ item: URL, into bin: Bin) throws {
+    func discard(_ item: URL, into bin: Bin) throws {
         try check()
         guard !RecordingFiles.isSymbolicLink(item), RecordingFiles.isInside(item, folder: folder) else {
             throw Refused(why: "“\(item.lastPathComponent)” isn't in this project, so it stays where it is.")
