@@ -24,6 +24,8 @@ enum Links {
         static func xPost(_ text: String) -> URL {
             var link = URLComponents(string: "https://x.com/intent/tweet")!
             link.queryItems = [URLQueryItem(name: "text", value: text)]
+            // A website reads a + in an address as a space.
+            link.percentEncodedQuery = link.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
             return link.url!
         }
     }

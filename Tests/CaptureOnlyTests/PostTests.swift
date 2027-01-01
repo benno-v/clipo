@@ -126,6 +126,12 @@ final class PostTests: XCTestCase {
         XCTAssertEqual(post.whole(.xPost, under: "My links"), "The xPost")
     }
 
+    func testAPostOpensOnXTheWayItIs() {
+        let text = "Notes + files = 100% & done? #1\n\nhttps://youtu.be/a_b-c?t=1", link = Links.Posting.xPost(text)
+        XCTAssertEqual(URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems, [URLQueryItem(name: "text", value: text)])
+        XCTAssertFalse(link.absoluteString.contains("+"), "a website would read it as a space")
+    }
+
     func testSubstackHasAPostOrAnArticle() {
         var post = full()
         XCTAssertEqual(post.slots(.substack), [.substackTitle, .substackSubtitle, .substackArticle])
