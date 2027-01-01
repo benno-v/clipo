@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A security problem
+    url: https://github.com/benno-v/clipo/security/policy
+    about: Please don't put it in an issue, because everybody can read that. This page says how to tell it in private.

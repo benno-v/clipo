@@ -1,0 +1,9 @@
+# Links shown in the installer window as clickable icons, left to right.
+# One per line:  Label | https://address
+# The label becomes the icon's name (letters, numbers and spaces only, up to 24 characters).
+# Only https:// addresses are accepted. Lines starting with # are ignored. Up to six links.
+GitHub | https://github.com/benno-v/clipo
+YouTube | https://www.youtube.com/@SIwithBen
+Substack | https://substack.com/@benjaminvermeulen
+Claude | https://claude.ai/u/benvermeulen
+X | https://x.com/BenVermeulen

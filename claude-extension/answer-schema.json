@@ -1,0 +1,191 @@
+{
+  "type": "object",
+  "required": [
+    "shots",
+    "broll",
+    "fixes",
+    "said",
+    "rule",
+    "ask"
+  ],
+  "properties": {
+    "shots": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "line",
+          "layout"
+        ],
+        "properties": {
+          "line": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "layout": {
+            "enum": [
+              "split",
+              "screen",
+              "face",
+              "alone"
+            ]
+          },
+          "zoom": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "chapter": {
+            "type": "string"
+          },
+          "speed": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "broll": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "line",
+          "kind",
+          "idea"
+        ],
+        "properties": {
+          "line": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "graphic",
+              "closeup",
+              "film"
+            ]
+          },
+          "idea": {
+            "type": "string"
+          },
+          "art": {
+            "enum": [
+              "words",
+              "list",
+              "before",
+              "gather",
+              "flow",
+              "number",
+              "typing"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "clip": {
+            "type": "string"
+          },
+          "use": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "shorts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "why",
+          "shots"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          },
+          "shots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "line",
+                "layout"
+              ],
+              "properties": {
+                "line": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                },
+                "layout": {
+                  "enum": [
+                    "split",
+                    "screen",
+                    "face",
+                    "alone"
+                  ]
+                },
+                "zoom": {
+                  "type": "boolean"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "chapter": {
+                  "type": "string"
+                },
+                "speed": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "fixes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "line",
+          "heard",
+          "meant"
+        ],
+        "properties": {
+          "line": {
+            "type": "string"
+          },
+          "heard": {
+            "type": "string"
+          },
+          "meant": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "said": {
+      "type": "string"
+    },
+    "rule": {
+      "type": "string"
+    },
+    "ask": {
+      "type": "string"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+name: An idea
+description: Say what you miss, or what could be better.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do that you can't do now?
+      description: Say what you want to get done. How it should work can come later.
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: What do you do now instead?
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Would you like to build it yourself?
+      description: You can do that with AI, and you don't have to be a developer. CONTRIBUTING.md says how.
+      options:
+        - label: I'd like to try

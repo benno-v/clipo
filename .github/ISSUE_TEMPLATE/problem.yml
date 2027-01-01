@@ -1,0 +1,33 @@
+name: Something doesn't work
+description: Say what went wrong, so it can be fixed.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Everybody can read this. So don't attach a recording or a `.directing.json` file. They hold your screen, your face and your words.
+
+        Is it about security? Then don't write it here. SECURITY.md says how to tell it in private.
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, and what happened?
+      description: Say it the way you would to a person. What did you expect? Did Clipo or macOS say something?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Which version of Clipo do you have?
+      description: Press the gear at the top, and scroll down to About Clipo.
+      placeholder: "2.4"
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Which Mac and which macOS?
+      description: Open the Apple menu and pick About This Mac. It shows the chip and the version.
+      placeholder: MacBook Air with an M2 chip, macOS 15.6
+    validations:
+      required: true

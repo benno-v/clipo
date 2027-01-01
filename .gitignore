@@ -1,0 +1,11 @@
+.build/
+.swiftpm/
+DerivedData/
+build/
+*.app
+.DS_Store
+# Keys never belong in here (docs/LOCAL-SIGNING.md).
+*.p12
+*.pfx
+*.p8
+*.keychain*

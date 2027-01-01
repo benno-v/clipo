@@ -1,0 +1,1 @@
+Clipo · Built fully with AI by **Benjamin Vermeulen**, [The Vermeulen Group](https://thevermeulengroup.com) · [YouTube](https://www.youtube.com/@SIwithBen) · [X](https://x.com/BenVermeulen) · [Substack](https://substack.com/@benjaminvermeulen) · MIT licence

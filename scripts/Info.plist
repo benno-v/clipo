@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>Clipo</string>
+	<key>CFBundleExecutable</key>
+	<string>CaptureOnly</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.benvermeulen.CaptureOnly</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>Clipo</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleShortVersionString</key>
+	<string>2.4</string>
+	<key>CFBundleVersion</key>
+	<string>28</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.video</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>Developed by Benjamin Vermeulen, The Vermeulen Group. Free to use.</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Clipo records your webcam into its own video file next to the screen recording, so you can be in the finished video. The video stays on this Mac.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Clipo records sound from the microphone you choose, so your voice is in the finished video. With the webcam on, the sound goes into the webcam video file; otherwise into its own separate audio file. The sound stays on this Mac.</string>
+	<key>NSScreenCaptureUsageDescription</key>
+	<string>Clipo records your screen to a video file on this Mac, so it can become a finished video. The video stays on this Mac.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Clipo turns what you said into text on this Mac, so you can direct the edit. The sound stays on this Mac. If you connect Claude, that text is sent to your own Claude account when you ask for a cut.</string>
+</dict>
+</plist>
