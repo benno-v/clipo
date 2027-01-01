@@ -11,26 +11,6 @@ final class DirectingRoomTests: XCTestCase {
     override func setUpWithError() throws { folder = try RedTeam.makeTempFolder("directing-room") }
     override func tearDownWithError() throws { try? fm.removeItem(at: folder) }
 
-    /// Gives fixed answers, one after the other, and remembers what it was asked.
-    private final class StandInClaude: CutWriting, @unchecked Sendable {
-        private let lock = NSLock()
-        private var answers: [String]
-        private var asked: [String] = []
-
-        init(_ answers: [String]) { self.answers = answers }
-
-        var isReady: Bool { true }
-        var questions: [String] { lock.withLock { asked } }
-
-        func reply(to prompt: String) async throws -> CutReply {
-            let answer = lock.withLock {
-                asked.append(prompt)
-                return answers.isEmpty ? "" : answers.removeFirst()
-            }
-            return try ClaudeConnector.decode(Data(answer.utf8))
-        }
-    }
-
     private let lines = [
         TakeLine(id: "p1", start: 0.1, end: 1.1, words: [SpokenWord(text: "Hello", start: 0.2, end: 0.6)], clicks: []),
         TakeLine(id: "p2", start: 1.1, end: 2.5, words: [SpokenWord(text: "Click here", start: 1.3, end: 2)], clicks: [TakeClick(t: 1.8, x: 0.7, y: 0.4)]),

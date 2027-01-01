@@ -50,7 +50,7 @@ final class ProjectTests: XCTestCase {
     func testAProjectGetsItsFolders() throws {
         let project = try Project.make("  How to connect / your files ", in: work)
         XCTAssertEqual(project.name, "How to connect your files")
-        XCTAssertEqual(names(project.folder), ["Recordings", "Full size", "Shorts", "Clips", "Music", ".project.json"])
+        XCTAssertEqual(names(project.folder), ["Recordings", "Full size", "Shorts", "Ready to post", "Clips", "Music", ".project.json"])
         for part in Project.Part.allCases { XCTAssertEqual(try RedTeam.permissions(project.folder(part)), 0o700, "only you can open it") }
         XCTAssertEqual(try RedTeam.permissions(project.folder), 0o700)
         XCTAssertEqual(try RedTeam.permissions(project.folder.appendingPathComponent(Project.mark)), 0o600)
@@ -169,6 +169,31 @@ final class ProjectTests: XCTestCase {
     }
 
     // MARK: The Bin
+
+    func testWhatIsReadyToPost() throws {
+        let project = try Project.make("Files", in: work), posts = project.folder(.posts)
+        try Data(count: 5000).write(to: project.folder(.fullSize).appendingPathComponent("Files, cut 1.mp4"))
+        XCTAssertEqual(ProjectContents(of: project).packages, [])
+        let folder = posts.appendingPathComponent("Connect your files", isDirectory: true), picture = folder.appendingPathComponent("2 Substack/Substack thumbnail.jpg")
+        try fm.createDirectory(at: picture.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(count: 5000).write(to: folder.appendingPathComponent("How to connect your files.mp4"))
+        try Data(count: 300).write(to: picture)
+        // None of these is a folder for a video.
+        try write("x", posts.appendingPathComponent("notes.txt"))
+        try fm.createDirectory(at: posts.appendingPathComponent(".hidden"), withIntermediateDirectories: true)
+        try fm.createSymbolicLink(at: posts.appendingPathComponent("elsewhere"), withDestinationURL: other)
+
+        let contents = ProjectContents(of: project), package = try XCTUnwrap(contents.packages.first)
+        XCTAssertEqual(contents.packages.map(\.name), ["Connect your files"])
+        XCTAssertEqual(package.picture?.path, picture.path, "the first place that has one")
+        XCTAssertEqual([package.bytes, package.copied], [300, 5000], "the copy of the video takes no room of its own")
+        XCTAssertFalse(contents.isEmpty)
+        XCTAssertLessThan(contents.bytes, 6000)
+        try project.discard(package, into: bin)
+        XCTAssertEqual(names(thrownAway), ["Connect your files"])
+        XCTAssertEqual(ProjectContents(of: project).packages, [])
+        XCTAssertEqual(names(other), [])
+    }
 
     func testARecordingGoesToTheBinAsOneFolder() throws {
         let project = try Project.make("Mine", in: work), recording = try record(project.newRecording(at: day(1)))

@@ -61,6 +61,8 @@ final class PostModel {
     @ObservationIgnored private weak var room: DirectingModel?
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let bin: Bin
+    /// Where a text goes that you copy. Tests bring their own.
+    @ObservationIgnored var clipboard = NSPasteboard.general
     /// The video that all of the above is about.
     @ObservationIgnored private var shown: Int?
     @ObservationIgnored private var drawing: Task<Void, Never>?
@@ -477,14 +479,14 @@ final class PostModel {
     /// Puts a text on the clipboard. An article keeps its headings, lists and links.
     func copy(_ slot: Post.Slot) {
         guard let post else { return }
-        let text = post.whole(slot, under: footer), board = NSPasteboard.general
-        board.clearContents()
+        let text = post.whole(slot, under: footer)
+        clipboard.clearContents()
         if slot.hasMarkup {
             let blocks = Markup.blocks(text)
-            board.setString(Markup.html(blocks), forType: .html)
-            board.setString(Markup.plain(blocks), forType: .string)
+            clipboard.setString(Markup.html(blocks), forType: .html)
+            clipboard.setString(Markup.plain(blocks), forType: .string)
         } else {
-            board.setString(text, forType: .string)
+            clipboard.setString(text, forType: .string)
         }
         copied.insert(slot)
     }

@@ -10,7 +10,7 @@ final class ReleaseTests: XCTestCase {
 
     func testInfoPlistHasVersionIconAndCredit() throws {
         let info = try XCTUnwrap(NSDictionary(contentsOf: root.appendingPathComponent("scripts/Info.plist")) as? [String: Any])
-        XCTAssertEqual(info["CFBundleShortVersionString"] as? String, "2.4")
+        XCTAssertEqual(info["CFBundleShortVersionString"] as? String, "2.5")
         XCTAssertEqual(info["CFBundleIconFile"] as? String, "AppIcon")
         XCTAssertEqual(info["LSApplicationCategoryType"] as? String, "public.app-category.video")
         let credit = try XCTUnwrap(info["NSHumanReadableCopyright"] as? String)
@@ -221,7 +221,7 @@ final class ReleaseTests: XCTestCase {
         XCTAssertTrue(install.contains("Open Anyway"))
         // The guides name the file that the script makes: no spaces, so a link to it stays in one piece.
         XCTAssertTrue(script.contains(#"DMG="$ROOT/build/${NAME// /-}-$VERSION.dmg""#))
-        XCTAssertTrue(install.contains(Brand.name.replacingOccurrences(of: " ", with: "-") + "-2.4.dmg"))
+        XCTAssertTrue(install.contains(Brand.name.replacingOccurrences(of: " ", with: "-") + "-2.5.dmg"))
         // Apple's notary service is only contacted when Ben turns it on.
         XCTAssertTrue(script.contains(#"if [[ -n "${CAPTURE_ONLY_NOTARY_PROFILE:-}" ]]"#))
         // What people get is opened and looked at before it goes into build/.

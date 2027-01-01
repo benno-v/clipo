@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 2.4" src="https://img.shields.io/badge/version-2.4-7DC7FF?style=flat-square&labelColor=0B0E13&color=7DC7FF">
+  <img alt="Version 2.5" src="https://img.shields.io/badge/version-2.5-7DC7FF?style=flat-square&labelColor=0B0E13&color=7DC7FF">
   <img alt="macOS 14 or later" src="https://img.shields.io/badge/macOS-14%2B-7DC7FF?style=flat-square&labelColor=0B0E13&color=7DC7FF">
   <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-7DC7FF?style=flat-square&labelColor=0B0E13&color=7DC7FF">
   <img alt="App Sandbox" src="https://img.shields.io/badge/App%20Sandbox-on-7DC7FF?style=flat-square&labelColor=0B0E13&color=7DC7FF">
@@ -126,9 +126,9 @@ Clipo runs on **macOS 14 Sonoma or later**, on Macs with an Apple chip and on Ma
 
 ### Download
 
-<a href="https://github.com/benno-v/clipo/releases/download/v2.4/Clipo-2.4.dmg"><img src="docs/assets/download-button.svg" alt="Download Clipo for macOS" height="56"></a>
+<a href="https://github.com/benno-v/clipo/releases/download/v2.5/Clipo-2.5.dmg"><img src="docs/assets/download-button.svg" alt="Download Clipo for macOS" height="56"></a>
 
-The installer is `Clipo-2.4.dmg`. Apple hasn't checked it, because that takes a paid certificate, so macOS makes you allow it once. Does your Mac say that it is damaged? Then take the `.zip` [next to it](https://github.com/benno-v/clipo/releases/latest), which has the same app in it. [Installing Clipo](docs/INSTALL.md) has every step, from the download to your first video. [The same steps with a picture of every window](assets/installer/How%20to%20install.pdf) are in the installer.
+The installer is `Clipo-2.5.dmg`. Apple hasn't checked it, because that takes a paid certificate, so macOS makes you allow it once. Does your Mac say that it is damaged? Then take the `.zip` [next to it](https://github.com/benno-v/clipo/releases/latest), which has the same app in it. [Installing Clipo](docs/INSTALL.md) has every step, from the download to your first video. [The same steps with a picture of every window](assets/installer/How%20to%20install.pdf) are in the installer.
 
 To direct a recording, your Mac turns your voice into text by itself. On macOS 14 and 15 **Dictation** has to be on for that, and on a new Mac it is off. **Settings** in Clipo checks it for you, under **Your voice**, and opens the right place. On an Intel chip it takes about as long as the recording itself. Recording doesn't need any of this.
 
@@ -150,7 +150,7 @@ open "build/Clipo.app"
 
 The app was called Capture Only until version 2. Recordings from before version 2.1 stay in `~/Movies/CaptureOnly`. The app still shows them, and you can move them into a project.
 
-To make the drag-to-Applications installer instead, run `./scripts/make-dmg.sh`. It saves `build/Clipo-2.4.dmg` and a SHA-256 checksum.
+To make the drag-to-Applications installer instead, run `./scripts/make-dmg.sh`. It saves `build/Clipo-2.5.dmg` and a SHA-256 checksum.
 
 Step-by-step help, including how to keep your permissions between builds, is in the [Installation guide](docs/wiki/Installation.md). Signing and hosting the installer for others is covered in [Distribution](docs/DISTRIBUTION.md).
 

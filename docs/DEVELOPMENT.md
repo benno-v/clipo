@@ -21,7 +21,7 @@ This page is for anyone who wants to build, test or change Clipo. If you only wa
 | `./scripts/make-app.sh` | Builds, packages and signs `build/Clipo.app` |
 | `./scripts/make-app.sh share <folder>` | Builds the app for other people in that folder, for both kinds of Mac |
 | `./scripts/make-certificate.sh` | Makes the certificate that keeps your permissions when you build again, and puts it in your keychain. You need it once |
-| `./scripts/make-dmg.sh` | Makes the `Clipo-2.4.dmg` installer with that app in it, the same app as a `.zip`, and their checksums |
+| `./scripts/make-dmg.sh` | Makes the `Clipo-2.5.dmg` installer with that app in it, the same app as a `.zip`, and their checksums |
 | `./scripts/check-private.sh <folder>` | Looks for e-mail addresses and the names of folders and Macs in what is meant for other people. The two above use it |
 | `./scripts/check-private.sh --code` | The same for every file that Git keeps, and it looks for keys and private links too. A test runs it |
 | `./scripts/check-private.sh --history` | The same for who made each change, and what was written about it. On a Mac where Git has no address for you, it makes one up from your account and the name of that Mac |

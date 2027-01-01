@@ -30,8 +30,8 @@ This takes a few minutes, because it builds the app twice: for Macs with an Appl
 
 You get these files in the `build` folder:
 
-- `Clipo-2.4.dmg`, the installer. Opening it shows a branded window: **Clipo** with an arrow to the **Applications** folder (people drag one onto the other), and below it **How to install** plus your links as clickable icons (GitHub, YouTube, Substack and so on, from `assets/installer/links.txt`).
-- `Clipo-2.4.zip`, exactly the same app without that window. It is plan B, for a Mac that says that the installer is damaged. Some people report that a newer macOS does that with an installer that Apple hasn't checked.
+- `Clipo-2.5.dmg`, the installer. Opening it shows a branded window: **Clipo** with an arrow to the **Applications** folder (people drag one onto the other), and below it **How to install** plus your links as clickable icons (GitHub, YouTube, Substack and so on, from `assets/installer/links.txt`).
+- `Clipo-2.5.zip`, exactly the same app without that window. It is plan B, for a Mac that says that the installer is damaged. Some people report that a newer macOS does that with an installer that Apple hasn't checked.
 - A `.sha256` file next to each of them, a checksum. You put this number on the download page, so anyone can check that the file was not changed on the way.
 
 **The app in it isn't quite the same as your own.** Everything works the same, except that this one:

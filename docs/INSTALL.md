@@ -7,12 +7,12 @@ Clipo is free, and you don't have to subscribe to use it. You need:
 - A Mac with **macOS 14 Sonoma or later**. It can have an Apple chip or an Intel chip. To see what you have, open the Apple menu and pick **About This Mac**.
 - The password of that Mac.
 - A Claude account, for the directing. A free one works too, with a lower limit.
-- The file `Clipo-2.4.dmg`. [Download it here](https://github.com/benno-v/clipo/releases/download/v2.4/Clipo-2.4.dmg).
+- The file `Clipo-2.5.dmg`. [Download it here](https://github.com/benno-v/clipo/releases/download/v2.5/Clipo-2.5.dmg).
 
 ## Put it on your Mac
 
 1. **Get the file.** Press the link above. Does Safari ask if that site may download? Press **Allow**. Does the file come by AirDrop? Press **Accept**. Both ways, it lands in your Downloads folder.
-2. **Open it.** Open Downloads in Finder and double-click `Clipo-2.4.dmg`. A small white window opens. It may do that by itself.
+2. **Open it.** Open Downloads in Finder and double-click `Clipo-2.5.dmg`. A small white window opens. It may do that by itself.
 3. **Drag the icon onto Applications.** That installs Clipo. Then close the window. Don't open Clipo in there, because it only works from Applications.
 
 Do you still have an app called **Capture Only**? That is this app under its old name. Quit it and drag it to the Bin. Your recordings and settings stay.
@@ -65,8 +65,8 @@ You say what you think. Claude makes the cuts.
 
 | What you see | What you do |
 |---|---|
-| macOS says that `Clipo-2.4.dmg` was not opened | Press **Done**. Then allow that file the way you allow Clipo in steps 5 and 6, and open it once more. |
-| macOS says that it is damaged | Something went wrong on the way. Throw it in the Bin, and download it again. Does macOS say the same again? Then take `Clipo-2.4.zip`, [next to the installer](https://github.com/benno-v/clipo/releases/latest). It has the same app in it. Double-click that file, and drag Clipo onto Applications in Finder. |
+| macOS says that `Clipo-2.5.dmg` was not opened | Press **Done**. Then allow that file the way you allow Clipo in steps 5 and 6, and open it once more. |
+| macOS says that it is damaged | Something went wrong on the way. Throw it in the Bin, and download it again. Does macOS say the same again? Then take `Clipo-2.5.zip`, [next to the installer](https://github.com/benno-v/clipo/releases/latest). It has the same app in it. Double-click that file, and drag Clipo onto Applications in Finder. |
 | Clipo says that you should put it in Applications first | You opened the one in the white window. Drag it onto Applications, and open it there. |
 | macOS says that Clipo differs from previously opened versions | You had another version of Clipo on this Mac. That is fine, so open it. |
 | Clipo is on in the list, but it still asks to see your screen | Quit Clipo with Command and Q, and open it again. Still the same? Then that switch belongs to an earlier Clipo. Click Clipo in the list and press the minus button. Then press the plus button, and pick Clipo in Applications. |
@@ -88,10 +88,10 @@ More problems and answers are in [Troubleshooting](wiki/Troubleshooting.md).
 
 ## Checking the file (optional)
 
-[Next to the installer](https://github.com/benno-v/clipo/releases/latest) is a small file, `Clipo-2.4.dmg.sha256`, with a long number in it. To see if your file is exactly the same, open **Terminal** and type:
+[Next to the installer](https://github.com/benno-v/clipo/releases/latest) is a small file, `Clipo-2.5.dmg.sha256`, with a long number in it. To see if your file is exactly the same, open **Terminal** and type:
 
 ```sh
-shasum -a 256 ~/Downloads/Clipo-2.4.dmg
+shasum -a 256 ~/Downloads/Clipo-2.5.dmg
 ```
 
 The number that it prints should match.
