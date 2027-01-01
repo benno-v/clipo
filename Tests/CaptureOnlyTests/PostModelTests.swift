@@ -322,6 +322,7 @@ final class PostModelTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(look("bold")[.font] as? NSFont).fontDescriptor.symbolicTraits.contains(.bold))
         XCTAssertFalse(try XCTUnwrap(look("Some")[.font] as? NSFont).fontDescriptor.symbolicTraits.contains(.bold))
         XCTAssertGreaterThan(try XCTUnwrap(look("Step 1")[.font] as? NSFont).pointSize, try XCTUnwrap(look("Some")[.font] as? NSFont).pointSize)
-        XCTAssertEqual((try look("a link")[.link] as? URL)?.absoluteString ?? (try look("a link")[.link] as? String), "https://example.com/a")
+        let link = try look("a link")[.link]
+        XCTAssertEqual((link as? URL)?.absoluteString ?? link as? String, "https://example.com/a")
     }
 }
