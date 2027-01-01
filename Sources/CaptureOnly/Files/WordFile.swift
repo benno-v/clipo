@@ -91,24 +91,24 @@ struct WordFile {
 
     var data: Data {
         let start = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
-        let w = "xmlns:w=\"\(Links.Word.text)\"", office = Links.Word.office, package = Links.Word.package
+        let w = "xmlns:w=\"\(Links.Word.text)\"", office = Links.Word.office
         let type = "application/vnd.openxmlformats-officedocument.wordprocessingml"
         let parts = ["styles", "numbering", "settings"]
         let links = links.enumerated().map { i, link in
             "<Relationship Id=\"link\(i + 1)\" Type=\"\(office)/hyperlink\" Target=\"\(Self.clean(link))\" TargetMode=\"External\"/>"
         }
         return Zip.data([
-            ("[Content_Types].xml", start + "<Types xmlns=\"\(package)/content-types\">"
+            ("[Content_Types].xml", start + "<Types xmlns=\"\(Links.Word.kinds)\">"
                 + "<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>"
                 + "<Default Extension=\"xml\" ContentType=\"application/xml\"/>"
                 + "<Override PartName=\"/word/document.xml\" ContentType=\"\(type).document.main+xml\"/>"
                 + parts.map { "<Override PartName=\"/word/\($0).xml\" ContentType=\"\(type).\($0)+xml\"/>" }.joined() + "</Types>"),
-            ("_rels/.rels", start + "<Relationships xmlns=\"\(package)/relationships\">"
+            ("_rels/.rels", start + "<Relationships xmlns=\"\(Links.Word.relations)\">"
                 + "<Relationship Id=\"document\" Type=\"\(office)/officeDocument\" Target=\"word/document.xml\"/></Relationships>"),
             ("word/document.xml", start + "<w:document \(w) xmlns:r=\"\(office)\"><w:body>\(body)"
                 + "<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"1300\" w:right=\"1440\" w:bottom=\"1300\" w:left=\"1440\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/>"
                 + "</w:sectPr></w:body></w:document>"),
-            ("word/_rels/document.xml.rels", start + "<Relationships xmlns=\"\(package)/relationships\">"
+            ("word/_rels/document.xml.rels", start + "<Relationships xmlns=\"\(Links.Word.relations)\">"
                 + parts.map { "<Relationship Id=\"\($0)\" Type=\"\(office)/\($0)\" Target=\"\($0).xml\"/>" }.joined() + links.joined() + "</Relationships>"),
             ("word/styles.xml", start + "<w:styles \(w)>\(Self.styles)</w:styles>"),
             ("word/numbering.xml", start + "<w:numbering \(w)>\(numbering)</w:numbering>"),

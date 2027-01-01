@@ -31,10 +31,12 @@ enum Links {
     }
 
     /// These only look like addresses, and nobody ever goes there. They are the names of the parts in every Word document (see `WordFile`).
+    /// They are written out in full, because scripts/check-hidden.sh looks for each address in the app here.
     enum Word {
         static let text = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
         static let office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
-        static let package = "http://schemas.openxmlformats.org/package/2006"
+        static let kinds = "http://schemas.openxmlformats.org/package/2006/content-types"
+        static let relations = "http://schemas.openxmlformats.org/package/2006/relationships"
         static let version = "http://schemas.microsoft.com/office/word"
     }
 
