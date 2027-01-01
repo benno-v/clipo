@@ -37,7 +37,7 @@ final class PostTests: XCTestCase {
         for slot in Post.Slot.allCases { post.texts[slot] = "The \(slot.rawValue)" }
         post.texts[.youTubeTitle] = "How to connect Claude to your files"
         post.texts[.promo1] = "Look\n[YouTube link]"
-        post.texts[.substackText] = "First words.\n\n[YouTube link]\n\n## Step 1\n\n```\nYou are [ROLE].\n```\n\nIt took [how long]. [More]([x article link])"
+        post.texts[.substackArticle] = "First words.\n\n[YouTube link]\n\n## Step 1\n\n```\nYou are [ROLE].\n```\n\nIt took [how long]. [More]([x article link])"
         change(&post)
         return post
     }
@@ -113,7 +113,7 @@ final class PostTests: XCTestCase {
         post.links[.youTube] = "https://youtu.be/abc"
         XCTAssertEqual(post.shown(.promo1), "Look\nhttps://youtu.be/abc")
         XCTAssertEqual(post.missingLinks(in: post.slots), [.xArticle])
-        XCTAssertEqual(post.gaps(in: .substackText), ["[how long]"], "what is between brackets in a prompt is for the readers")
+        XCTAssertEqual(post.gaps(in: .substackArticle), ["[how long]"], "what is between brackets in a prompt is for the readers")
 
         // You change the text that you see, and the link in it can still become another one.
         post.set(.promo1, to: "Have a look\nhttps://youtu.be/abc")
@@ -124,6 +124,35 @@ final class PostTests: XCTestCase {
         post.chapters = "0:00 Start"
         XCTAssertEqual(post.whole(.youTubeDescription, under: "My links"), "The youTubeDescription\n\n0:00 Start\n\nMy links")
         XCTAssertEqual(post.whole(.xPost, under: "My links"), "The xPost")
+    }
+
+    func testSubstackHasAPostOrAnArticle() {
+        var post = full()
+        XCTAssertEqual(post.slots(.substack), [.substackTitle, .substackSubtitle, .substackArticle])
+        XCTAssertEqual(post.missing, [])
+        post.articles = []
+        XCTAssertEqual(post.slots(.substack), [.substackTitle, .substackSubtitle, .substackPost])
+        post.texts[.substackPost] = nil
+        XCTAssertEqual(post.missing, [.substackPost])
+        post.articles = [.substack]
+        XCTAssertEqual(post.missing, [], "the article is still there when you change your mind")
+    }
+
+    func testWhatOnlyYouKnowGoesInEveryText() {
+        var post = full { $0.texts[.promo2] = "It took me [how long]." }
+        post.fill("[how long]", with: " one\nminute ")
+        XCTAssertEqual(post.texts[.promo2], "It took me one minute.")
+        XCTAssertTrue(post.texts[.substackArticle]?.contains("It took one minute.") == true)
+        XCTAssertEqual(post.slots.flatMap(post.gaps), [])
+        let before = post
+        post.fill("[YouTube link]", with: "nothing")
+        post.fill("[ROLE]", with: "nothing")
+        XCTAssertEqual(post, before, "links and prompts are something else")
+
+        post.titles = ["Another one", "A third"]
+        post.pick(title: "Another one")
+        XCTAssertEqual(post.texts[.youTubeTitle], "Another one")
+        XCTAssertEqual(post.titles, ["How to connect Claude to your files", "A third"])
     }
 
     // MARK: The question
@@ -151,7 +180,7 @@ final class PostTests: XCTestCase {
     func testOnlyWhatYouWantIsAskedFor() {
         let small = question(Post(channels: [.youTube, .x]))
         for part in ["- youTubeTags:", "- xPost:", "with the brackets: [YouTube link].", "brings people to the video later"] { XCTAssertTrue(small.contains(part), part) }
-        for part in ["- substackText", "- xArticle", "[Substack link]", "[X article link]"] { XCTAssertFalse(small.contains(part), part) }
+        for part in ["- substackPost", "- substackArticle", "- xArticle", "[Substack link]", "[X article link]"] { XCTAssertFalse(small.contains(part), part) }
         XCTAssertTrue(question(Post(channels: [.substack])).contains("a line that says that the video is above"), "without YouTube there is no link to it")
 
         let article = question(full(), .only([.xArticleTitle, .xArticle]))
@@ -241,18 +270,20 @@ final class PostTests: XCTestCase {
         var post = full()
         let pictures = Dictionary(uniqueKeysWithValues: PostFolder.Role.pictures.map { ($0, Data($0.rawValue.utf8)) })
         func update(_ pictures: [PostFolder.Role: Data] = [:], video: String = "a") throws {
-            try PostFolder.update(&post, video: (film, video), pictures: pictures, under: "My links", in: project, bin: bin)
+            try PostFolder.update(&post, usual: "Files", video: (film, video), pictures: pictures, under: "My links", in: project, bin: bin)
         }
         try update(pictures)
         let folder = project.folder(.posts).appendingPathComponent("Connect your files")
         XCTAssertEqual(PostFolder.place(of: post, in: project), folder)
+        XCTAssertEqual(PostFolder.file(.xPosts, of: post, in: project), folder.appendingPathComponent("3 X/X posts.docx"))
+        XCTAssertEqual(PostFolder.film(of: post, in: project), folder.appendingPathComponent("How to connect Claude to your files.mp4"))
         XCTAssertEqual(names(project.folder(.posts)), ["Connect your files"], "nothing half made stays behind")
         XCTAssertEqual(names(folder), ["1 YouTube", "2 Substack", "3 X", "How to connect Claude to your files.mp4"])
-        XCTAssertEqual(names(folder.appendingPathComponent("1 YouTube")), ["YouTube picture.jpg", "YouTube text.docx"])
-        XCTAssertEqual(names(folder.appendingPathComponent("2 Substack")), ["Substack article.docx", "Substack picture.jpg"])
-        XCTAssertEqual(names(folder.appendingPathComponent("3 X")), ["X article picture.jpg", "X article.docx", "X picture.jpg", "X posts.docx"])
+        XCTAssertEqual(names(folder.appendingPathComponent("1 YouTube")), ["YouTube text.docx", "YouTube thumbnail.jpg"])
+        XCTAssertEqual(names(folder.appendingPathComponent("2 Substack")), ["Substack article.docx", "Substack thumbnail.jpg"])
+        XCTAssertEqual(names(folder.appendingPathComponent("3 X")), ["X article header.jpg", "X article.docx", "X posts.docx", "X thumbnail.jpg"])
         for item in ["", "3 X"] { XCTAssertEqual(try RedTeam.permissions(folder.appendingPathComponent(item)), 0o700) }
-        for item in ["3 X/X posts.docx", "1 YouTube/YouTube picture.jpg", "How to connect Claude to your files.mp4"] { XCTAssertEqual(try RedTeam.permissions(folder.appendingPathComponent(item)), 0o600) }
+        for item in ["3 X/X posts.docx", "1 YouTube/YouTube thumbnail.jpg", "How to connect Claude to your files.mp4"] { XCTAssertEqual(try RedTeam.permissions(folder.appendingPathComponent(item)), 0o600) }
         XCTAssertEqual(names(thrownAway), [])
 
         // Nothing changed, so nothing is written again.
@@ -267,16 +298,17 @@ final class PostTests: XCTestCase {
         post.texts[.youTubeTags] = "other, tags"
         try update()
         XCTAssertEqual(try Data(contentsOf: yours), Data("my own words".utf8))
-        XCTAssertEqual(names(folder.appendingPathComponent("3 X")), ["X article picture.jpg", "X article.docx", "X picture.jpg", "X posts 2.docx", "X posts.docx"])
-        XCTAssertEqual(names(folder.appendingPathComponent("1 YouTube")), ["YouTube picture.jpg", "YouTube text.docx"])
+        XCTAssertEqual(names(folder.appendingPathComponent("3 X")), ["X article header.jpg", "X article.docx", "X posts 2.docx", "X posts.docx", "X thumbnail.jpg"])
+        XCTAssertEqual(names(folder.appendingPathComponent("1 YouTube")), ["YouTube text.docx", "YouTube thumbnail.jpg"])
         XCTAssertEqual(names(thrownAway), [])
 
         // Without the article, and no longer on X. What you changed yourself stays.
         (post.channels, post.articles) = ([.youTube, .substack], [])
         try update()
-        XCTAssertEqual(names(folder.appendingPathComponent("2 Substack")), ["Substack picture.jpg", "Substack post.docx"])
+        XCTAssertEqual(names(folder.appendingPathComponent("2 Substack")), ["Substack post.docx", "Substack thumbnail.jpg"])
         XCTAssertEqual(names(folder.appendingPathComponent("3 X")), ["X posts.docx"])
-        XCTAssertEqual(names(thrownAway), ["Substack article.docx", "X article picture.jpg", "X article.docx", "X picture.jpg", "X posts 2.docx"])
+        XCTAssertNil(PostFolder.file(.xPosts, of: post, in: project))
+        XCTAssertEqual(names(thrownAway), ["Substack article.docx", "X article header.jpg", "X article.docx", "X posts 2.docx", "X thumbnail.jpg"])
 
         // A newer cut, another title and another name for the folder.
         try Data("the newer video".utf8).write(to: film)
@@ -298,37 +330,51 @@ final class PostTests: XCTestCase {
         let second = project.folder(.posts).appendingPathComponent("Connect your files")
         try fm.createSymbolicLink(at: second, withDestinationURL: elsewhere)
         var post = full { $0.folder = "Connect your files" }
-        try PostFolder.update(&post, video: (film, "a"), pictures: [:], under: "", in: project, bin: bin)
+        try PostFolder.update(&post, usual: "Files", video: (film, "a"), pictures: [:], under: "", in: project, bin: bin)
         XCTAssertEqual(post.folder, "Connect your files 2", "a link is never followed")
         XCTAssertEqual(names(elsewhere), [])
 
         let texts = project.folder(.posts).appendingPathComponent("Connect your files 2/1 YouTube/YouTube text.docx")
         try fm.removeItem(at: texts)
         try fm.createSymbolicLink(at: texts, withDestinationURL: elsewhere.appendingPathComponent("x"))
-        try PostFolder.update(&post, video: nil, pictures: [:], under: "More", in: project, bin: bin)
+        try PostFolder.update(&post, usual: "Files", video: nil, pictures: [:], under: "More", in: project, bin: bin)
         XCTAssertEqual(post.written["youTubeText"]?.name, "YouTube text 2.docx")
 
         // You threw the folder away, so it is made again, with everything that there is.
         try fm.removeItem(at: project.folder(.posts).appendingPathComponent("Connect your files 2"))
         try fm.removeItem(at: second)
-        try PostFolder.update(&post, video: (film, "a"), pictures: [:], under: "", in: project, bin: bin)
+        try PostFolder.update(&post, usual: "Files", video: (film, "a"), pictures: [:], under: "", in: project, bin: bin)
         XCTAssertEqual(names(second), ["1 YouTube", "2 Substack", "3 X", "How to connect Claude to your files.mp4"])
 
         try fm.removeItem(at: project.folder(.posts))
         try fm.createSymbolicLink(at: project.folder(.posts), withDestinationURL: elsewhere)
-        XCTAssertThrowsError(try PostFolder.update(&post, video: nil, pictures: [:], under: "", in: project, bin: bin))
+        XCTAssertThrowsError(try PostFolder.update(&post, usual: "Files", video: nil, pictures: [:], under: "", in: project, bin: bin))
         XCTAssertEqual(names(elsewhere), [])
         for name in ["", ".hidden", "a/b", "..", "a\nb", "a:b"] { XCTAssertFalse(PostFolder.isPlain(name), name) }
+    }
+
+    /// The folder can be there before Claude has answered.
+    func testTheFolderIsCalledAfterItsTopicOnceItHasOne() throws {
+        let project = try Project.make("Files", in: work), film = project.folder(.fullSize).appendingPathComponent("a.mp4")
+        try Data("the video".utf8).write(to: film)
+        var post = Post()
+        try PostFolder.update(&post, usual: "My: video", video: (film, "a"), pictures: [:], under: "", in: project, bin: bin)
+        XCTAssertEqual(names(project.folder(.posts).appendingPathComponent("My video")), ["My video.mp4"], "nothing else is there yet")
+        post.take(PostReply(topic: "Claude and your files", texts: [.youTubeTitle: "Claude reads your files"]))
+        try PostFolder.update(&post, usual: "My: video", video: (film, "a"), pictures: [:], under: "", in: project, bin: bin)
+        XCTAssertEqual(names(project.folder(.posts)), ["Claude and your files"])
+        XCTAssertEqual(names(project.folder(.posts).appendingPathComponent("Claude and your files")), ["1 YouTube", "Claude reads your files.mp4"])
+        XCTAssertEqual(names(thrownAway), [])
     }
 
     /// When the drive is full halfway, what is there by now is remembered, so nothing comes twice.
     func testWhatIsWrittenIsRememberedAlsoWhenTheRestFails() throws {
         let project = try Project.make("Files", in: work), gone = work.appendingPathComponent("gone.mp4")
         var post = full()
-        XCTAssertThrowsError(try PostFolder.update(&post, video: (gone, "a"), pictures: [:], under: "", in: project, bin: bin))
+        XCTAssertThrowsError(try PostFolder.update(&post, usual: "Files", video: (gone, "a"), pictures: [:], under: "", in: project, bin: bin))
         XCTAssertEqual(post.written.count, 4)
         post.texts[.xPost] = "New"
-        XCTAssertThrowsError(try PostFolder.update(&post, video: (gone, "a"), pictures: [:], under: "", in: project, bin: bin))
+        XCTAssertThrowsError(try PostFolder.update(&post, usual: "Files", video: (gone, "a"), pictures: [:], under: "", in: project, bin: bin))
         XCTAssertEqual(names(project.folder(.posts).appendingPathComponent("Connect your files/3 X")), ["X article.docx", "X posts.docx"])
         XCTAssertEqual(names(project.folder(.posts)), ["Connect your files"])
     }

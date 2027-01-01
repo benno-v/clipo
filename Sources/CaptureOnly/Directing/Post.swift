@@ -24,7 +24,7 @@ struct Post: Codable, Sendable, Equatable {
     /// One text, for one field in one of those places.
     enum Slot: String, Codable, Sendable, CaseIterable, Identifiable, CodingKeyRepresentable {
         case youTubeTitle, youTubeDescription, youTubeTags
-        case substackTitle, substackSubtitle, substackText
+        case substackTitle, substackSubtitle, substackPost, substackArticle
         case xPost, promo1, promo2, promo3, xArticleTitle, xArticle
 
         static let promos: [Slot] = [.promo1, .promo2, .promo3]
@@ -33,13 +33,13 @@ struct Post: Codable, Sendable, Equatable {
         var channel: Channel {
             switch self {
             case .youTubeTitle, .youTubeDescription, .youTubeTags: .youTube
-            case .substackTitle, .substackSubtitle, .substackText: .substack
+            case .substackTitle, .substackSubtitle, .substackPost, .substackArticle: .substack
             case .xPost, .promo1, .promo2, .promo3, .xArticleTitle, .xArticle: .x
             }
         }
         var isInXArticle: Bool { self == .xArticleTitle || self == .xArticle }
         /// Claude writes it in Markdown, so it can have headings, lists and links.
-        var hasMarkup: Bool { self == .substackText || self == .xArticle }
+        var hasMarkup: Bool { [.substackPost, .substackArticle, .xArticle].contains(self) }
         var isOneLine: Bool { [.youTubeTitle, .youTubeTags, .substackTitle, .substackSubtitle, .xArticleTitle].contains(self) }
 
         /// How long it can be, counted the way that place does it. nil when there is no limit that matters.
@@ -105,6 +105,13 @@ struct Post: Codable, Sendable, Equatable {
             case photo
 
             var id: String { rawValue }
+            var name: String {
+                switch self {
+                case .bold: "Big words"
+                case .window: "Your screen"
+                case .photo: "One photo"
+                }
+            }
         }
 
         var design = Design.bold
@@ -114,6 +121,8 @@ struct Post: Codable, Sendable, Equatable {
         /// Which moment of the recording you see, in seconds. nil until the app has picked one.
         var face: Double?
         var screen: Double?
+        /// The colour, or nil for the one that your video has.
+        var accent: Look.Accent?
     }
 
     /// A file that the app put in the folder: what it is called there, and the fingerprint of what was in it.
@@ -143,23 +152,36 @@ struct Post: Codable, Sendable, Equatable {
     var ask = ""
     /// What is in the folder by now. What you changed there yourself is never written over.
     var written: [String: Written] = [:]
+    /// What the thumbnails in the folder show, see `Thumbnail.fingerprint`.
+    var drawn = ""
 
     // MARK: - What belongs to it
 
-    /// The texts that you need, in order.
-    var slots: [Slot] { Slot.allCases.filter { channels.contains($0.channel) && (!$0.isInXArticle || articles.contains(.x)) } }
+    /// The texts that you need, in order. On Substack you have either a short post or an article.
+    var slots: [Slot] {
+        Slot.allCases.filter { slot in
+            guard channels.contains(slot.channel) else { return false }
+            return switch slot {
+            case .substackPost: !articles.contains(.substack)
+            case .substackArticle: articles.contains(.substack)
+            case .xArticleTitle, .xArticle: articles.contains(.x)
+            default: true
+            }
+        }
+    }
     func slots(_ channel: Channel) -> [Slot] { slots.filter { $0.channel == channel } }
 
     var hasTexts: Bool { slots.contains { texts[$0] != nil } }
 
-    /// What you call this text. On Substack it is either a short post or an article.
-    func name(of slot: Slot) -> String {
+    /// What you call this text.
+    static func name(of slot: Slot) -> String {
         switch slot {
         case .youTubeTitle, .substackTitle: "Title"
         case .youTubeDescription: "Description"
         case .youTubeTags: "Tags"
         case .substackSubtitle: "Subtitle"
-        case .substackText: articles.contains(.substack) ? "Article" : "Post"
+        case .substackPost: "Post"
+        case .substackArticle: "Article"
         case .xPost: "With the video"
         case .promo1: "Later the same day"
         case .promo2: "Two days later"
@@ -208,6 +230,23 @@ struct Post: Codable, Sendable, Equatable {
     mutating func set(_ slot: Slot, to text: String) {
         let text = links.sorted { $0.value.count > $1.value.count }.reduce(slot.checked(text)) { $0.replacingOccurrences(of: $1.value, with: $1.key.gap) }
         texts[slot] = text.isEmpty ? nil : text
+    }
+
+    /// The texts that nobody has written yet.
+    var missing: [Slot] { slots.filter { texts[$0] == nil } }
+
+    /// Puts what only you know in every place that waits for it.
+    mutating func fill(_ gap: String, with words: String) {
+        let words = CutCheck.plain(words, limit: 300)
+        guard !words.isEmpty else { return }
+        for slot in slots where gaps(in: slot).contains(gap) { texts[slot] = texts[slot]?.replacingOccurrences(of: gap, with: words) }
+    }
+
+    /// Takes one of the other ideas for the title, and keeps the one that was there as an idea.
+    mutating func pick(title: String) {
+        let old = shown(.youTubeTitle)
+        titles = titles.compactMap { $0 != title ? $0 : (old.isEmpty ? nil : old) }
+        set(.youTubeTitle, to: title)
     }
 
     static func tags(in text: String) -> [String] {
@@ -270,17 +309,17 @@ struct Post: Codable, Sendable, Equatable {
 }
 
 extension Post.Picture {
-    private enum CodingKeys: String, CodingKey { case design, words, ideas, face, screen }
+    private enum CodingKeys: String, CodingKey { case design, words, ideas, face, screen, accent }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(design: c.value(.design, or: .bold), words: c.value(.words, or: ""), ideas: c.value(.ideas, or: []), face: c.value(.face, or: nil),
-                  screen: c.value(.screen, or: nil))
+                  screen: c.value(.screen, or: nil), accent: c.value(.accent, or: nil))
     }
 }
 
 extension Post {
-    private enum CodingKeys: String, CodingKey { case topic, folder, channels, articles, cut, texts, titles, picture, links, chapters, said, ask, written }
+    private enum CodingKeys: String, CodingKey { case topic, folder, channels, articles, cut, texts, titles, picture, links, chapters, said, ask, written, drawn }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -291,7 +330,7 @@ extension Post {
         self.init(topic: c.value(.topic, or: ""), folder: c.value(.folder, or: ""), channels: c.value(.channels, or: Channel.allCases),
                   articles: c.value(.articles, or: []), cut: c.value(.cut, or: 0), texts: known(.texts), titles: c.value(.titles, or: []),
                   picture: c.value(.picture, or: Picture()), links: known(.links), chapters: c.value(.chapters, or: ""), said: c.value(.said, or: ""),
-                  ask: c.value(.ask, or: ""), written: c.value(.written, or: [:]))
+                  ask: c.value(.ask, or: ""), written: c.value(.written, or: [:]), drawn: c.value(.drawn, or: ""))
     }
 }
 

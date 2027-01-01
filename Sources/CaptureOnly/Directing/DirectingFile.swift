@@ -35,6 +35,8 @@ struct Video: Codable, Sendable, Equatable, Identifiable {
         var file: String
         /// What the video was like then, see `DirectingFile.fingerprint`.
         var fingerprint: String
+        /// Its parts with their times, for under the description on YouTube.
+        var chapters = ""
     }
 
     var cut: Cut? { cuts.indices.contains(current) ? cuts[current] : nil }
@@ -163,7 +165,7 @@ struct DirectingFile: Codable, Sendable, Equatable {
             good.cuts = cuts
             good.current = min(max(video.current, 0), cuts.count - 1)
             good.music = video.music?.checked
-            if let made = video.made, !PostFolder.isPlain(made.file) { good.made = nil }
+            good.made = video.made.flatMap { PostFolder.isPlain($0.file) ? Video.Made(file: $0.file, fingerprint: $0.fingerprint, chapters: CutCheck.text($0.chapters, limit: 5000)) : nil }
             good.post = video.post?.checked
             goodVideos.append(good)
         }

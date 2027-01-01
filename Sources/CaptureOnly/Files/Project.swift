@@ -7,7 +7,7 @@ import Foundation
 ///       Recordings/Recording 2026-12-29 at 15.04.05/   the untouched files, and your cuts
 ///       Full size/      finished videos, 16:9
 ///       Shorts/         finished videos, 9:16
-///       Ready to post/  for each video a folder with its pictures and texts, see `PostFolder`
+///       Ready to post/  for each video a folder with its thumbnails and texts, see `PostFolder`
 ///       Clips/          copies of your own videos
 ///       Music/          copies of your own songs
 ///       .project.json   hidden, shows that the app made this folder
@@ -206,7 +206,7 @@ struct Project: Identifiable, Hashable, Sendable {
     }
 
     /// The name you gave the video, or else the project's name.
-    private func title(of video: Video) -> String {
+    func title(of video: Video) -> String {
         let title = Self.clean(video.name), usual = video.format.name
         if title.isEmpty || title == usual { return name }
         if title.hasPrefix(usual + " "), let number = Int(title.dropFirst(usual.count + 1)) { return "\(name) \(number)" }
@@ -322,6 +322,7 @@ struct Project: Identifiable, Hashable, Sendable {
 
     func discard(_ video: ProjectContents.Finished, into bin: Bin) throws { try discard(video.file, into: bin) }
     func discard(_ own: ProjectContents.Own, into bin: Bin) throws { try discard(own.file, into: bin) }
+    func discard(_ package: ProjectContents.Package, into bin: Bin) throws { try discard(package.folder, into: bin) }
 
     /// All recordings at once. They take up most of the room, and the finished videos stay.
     func discardRecordings(into bin: Bin) throws {
@@ -488,16 +489,30 @@ struct ProjectContents: Identifiable, Sendable, Equatable {
         var id: URL { file }
     }
 
+    /// A folder with everything to post one video, see `PostFolder`.
+    struct Package: Identifiable, Sendable, Equatable {
+        var folder: URL
+        var date: Date
+        /// Without the copy of the video in it, because that takes no room of its own on the drive of a Mac.
+        var bytes: Int
+        var copied: Int
+        /// The thumbnail, to see which one it is.
+        var picture: URL?
+        var name: String { folder.lastPathComponent }
+        var id: URL { folder }
+    }
+
     let project: Project
     var recordings: [Recording]
     var finished: [Finished]
+    var packages: [Package]
     var own: [Own]
     var bytes: Int
     /// When something was last added or directed.
     var changed: Date
 
     var id: String { project.id }
-    var isEmpty: Bool { recordings.isEmpty && finished.isEmpty && own.isEmpty }
+    var isEmpty: Bool { recordings.isEmpty && finished.isEmpty && packages.isEmpty && own.isEmpty }
 
     func finished(_ format: VideoFormat) -> [Finished] { finished.filter { $0.format == format } }
 
@@ -528,12 +543,22 @@ struct ProjectContents: Identifiable, Sendable, Equatable {
         }
         .sorted { $0.date > $1.date }
 
+        let posts = project.folder(.posts), videos = Set(finished.map(\.bytes))
+        packages = (RecordingFiles.isSymbolicLink(posts) ? [] : (try? FileManager.default.contentsOfDirectory(atPath: posts.path)) ?? []).compactMap { name in
+            let folder = posts.appendingPathComponent(name, isDirectory: true)
+            guard !name.hasPrefix("."), Project.isFolder(folder) else { return nil }
+            let sizes = Project.sizes(in: folder).values, copied = sizes.filter(videos.contains).reduce(0, +)
+            return Package(folder: folder, date: date(folder) ?? .distantPast, bytes: sizes.reduce(0, +) - copied, copied: copied, picture: PostFolder.picture(in: folder))
+        }
+        .sorted { $0.date > $1.date }
+
         own = [OwnFiles.Kind.clip, .music].flatMap { kind in
             OwnFiles.all(kind, in: project).compactMap { OwnFiles.find($0, kind, in: project) }.map { Own(file: $0, kind: kind, bytes: size($0)) }
         }
 
         // Files that you put in the project yourself count too.
-        bytes = project.isEarlier ? (recordings.map(\.bytes) + finished.map(\.bytes) + own.map(\.bytes)).reduce(0, +) : size(project.folder)
+        bytes = project.isEarlier ? (recordings.map(\.bytes) + finished.map(\.bytes) + packages.map(\.bytes) + own.map(\.bytes)).reduce(0, +)
+            : size(project.folder) - packages.map(\.copied).reduce(0, +)
 
         let directed = recordings.compactMap { date(DirectingFile.url(forVideo: $0.recording.screen), .contentModificationDateKey) }
         changed = (recordings.map(\.recording.date) + directed + finished.map(\.date)).max() ?? date(project.folder) ?? .distantPast

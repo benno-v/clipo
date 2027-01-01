@@ -18,8 +18,8 @@ enum PostPrompt {
         return "{\"type\":\"object\",\"properties\":{\(parts.map { "\"\($0)\":\($1)" }.joined(separator: ","))}}"
     }()
 
-    /// The longest text about how you write that goes along, and the most standing wishes.
-    static let longestVoice = 12_000, mostWishes = 12
+    /// The longest text about how you write that goes along.
+    static let longestVoice = 12_000
 
     static func text(job: Job, post: Post, cut: Cut, lines: [TakeLine], clips: [Clip], format: VideoFormat, hasFace: Bool, voice: String, wishes: [String]) -> String {
         let plan = CutTimeline(cut: cut, lines: lines + clips.map(\.line), format: format, hasFace: hasFace, forExport: true)
@@ -39,7 +39,7 @@ enum PostPrompt {
             It is \(format == .wide ? "a full-size video (16:9)" : "a short, vertical video (9:16)") of \(CutTimeline.clock(plan.duration)).
 
             HOW THEY WRITE: \(voice.isEmpty ? "they haven't told you, so write the way they talk in the video, only tidier." : "these are their own rules. Where the fields below ask for something else, theirs count.\n<STYLE>\n\(CutPrompt.material(String(voice.prefix(longestVoice))))\n</STYLE>")
-            THEIR STANDING WISHES: \(wishes.isEmpty ? "none yet" : wishes.prefix(mostWishes).joined(separator: "; "))
+            THEIR STANDING WISHES: \(wishes.isEmpty ? "none yet" : wishes.joined(separator: "; "))
             \(known.isEmpty ? "" : "THE TEXTS THEY HAVE NOW: \(CutPrompt.json(known))\n")
             YOUR JOB: \(task(job))
 
@@ -114,12 +114,12 @@ enum PostPrompt {
         case .youTubeTags: return "8 to 12 words or short phrases that people would type to find this, with commas between them."
         case .substackTitle: return "the title\(hasArticle ? " of the article" : ""). Say what it is and don't tease."
         case .substackSubtitle: return "one sentence that says what the reader gets."
-        case .substackText where hasArticle:
+        case .substackArticle:
             return "an article in Markdown that also works for somebody who never watches the video. 1,500 to 2,500 words, or less when the video doesn't give enough for that, because it is never filled up. "
                 + "No title above it. The first two paragraphs name the problem, and what the reader can do at the end. Then \(watch). "
                 + "The steps come under ## headings. Everything that the reader has to copy, such as a prompt, goes in a ``` block, word for word as it is in the video. "
                 + "Then how to check that the result is right, and where this falls short. It ends with one question to the readers."
-        case .substackText:
+        case .substackPost:
             return "a short post in Markdown that goes with the video, 100 to 180 words: the problem, what people can do after they watched it, then \(watch), and one question at the end that is easy to answer."
         case .xPost: return "the post that the video itself is in. At most 250 characters, with the strongest thing from the video first. No link and no hashtags."
         case .promo1: return "a post that brings people to the video later. At most 250 characters, and complete by itself: one problem that it solves, and what comes out. \(end(.youTube))"

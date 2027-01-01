@@ -17,6 +17,8 @@ final class DirectingModel {
 
     enum Work: Equatable {
         case cutting, pitching, findingShorts
+        /// The texts that go with a finished video, see `PostModel`.
+        case writing
     }
 
     /// One side of a moment.
@@ -47,7 +49,10 @@ final class DirectingModel {
     var draft = ""
     private(set) var notes: [String] = []
     /// Your taste, learned from your notes. Used for every recording.
-    private(set) var rules: [String]
+    private var taste: Taste
+    var rules: [String] { taste.rules }
+    /// The last step: everything that you need to post the video that is open.
+    @ObservationIgnored private(set) lazy var posting = PostModel(room: self, defaults: defaults, bin: bin)
 
     /// Goes to Settings, where you connect your Claude.
     @ObservationIgnored var goToSettings: () -> Void = {}
@@ -73,7 +78,7 @@ final class DirectingModel {
     @ObservationIgnored private let hear: Hearing
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let bin: Bin
-    @ObservationIgnored private var mouse = MouseTrack.empty
+    @ObservationIgnored private(set) var mouse = MouseTrack.empty
     @ObservationIgnored private var heard: [TakeLine]?
     @ObservationIgnored private var past: [DirectingFile] = []
     @ObservationIgnored private var future: [DirectingFile] = []
@@ -95,8 +100,7 @@ final class DirectingModel {
         var sounds: [Double]
     }
 
-    private static let rulesKey = "directing.taste", lookKey = "directing.look"
-    static let maxRules = 12
+    private static let lookKey = "directing.look"
     static let maxNotes = 20
     private static let maxUndo = 60
 
@@ -107,7 +111,7 @@ final class DirectingModel {
         self.hear = hear
         self.defaults = defaults
         self.project = project
-        rules = (defaults.stringArray(forKey: Self.rulesKey) ?? []).prefix(Self.maxRules).map { CutCheck.plain($0, limit: 140) }
+        taste = Taste("directing.taste", in: defaults)
         player.actionAtItemEnd = .pause
         timeWatcher = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 20), queue: .main) { [weak self] now in
             MainActor.assumeIsolated { self?.tick(now.seconds) }
@@ -203,6 +207,7 @@ final class DirectingModel {
     func close() {
         for task in [opening, building, exporting] { task?.cancel() }
         stopAsking()
+        posting.close()
         pause()
         player.replaceCurrentItem(with: nil)
         stage = .library
@@ -227,9 +232,7 @@ final class DirectingModel {
     private func load(_ item: DirectableRecording) async {
         await MicrophonePermission.askFirst()
         do {
-            mouse = await Task.detached {
-                (try? CursorLog.load(from: CursorLog.url(forVideo: item.screen))).map { MouseTrack(log: $0) } ?? MouseTrack.empty
-            }.value
+            mouse = await Task.detached { MouseTrack.load(for: item) }.value
             try Task.checkCancellation()
             switch DirectingFile.find(forVideo: item.screen) {
             case .good(let saved): show(saved, new: false)
@@ -305,7 +308,7 @@ final class DirectingModel {
 
     // MARK: - Asking Claude
 
-    /// Your words only go to Claude when you press one of these four buttons.
+    /// Your words only go to Claude when you press one of these four buttons, or the ones for your texts (see `PostModel`).
     func makeFirstCut() { ask(.firstCut) }
 
     func pitchBroll() { ask(.broll) }
@@ -328,26 +331,32 @@ final class DirectingModel {
     }
 
     private func ask(_ job: CutPrompt.Job) {
-        claude.look()
-        guard work == nil, claudeReady, let video, let old = cut, let recording else { return }
-        problem = nil
-        work = switch job {
+        guard let video, let old = cut else { return }
+        let doing: Work = switch job {
         case .broll: .pitching
         case .shorts: .findingShorts
         case .firstCut, .notes: .cutting
         }
         let paused = currentShot.map { "\($0.line.id): \($0.line.label)" }
-        let prompt = CutPrompt.text(job: job, lines: lines, clips: clips.filter(isThere), format: video.format, cut: old, rules: rules,
-                                    pausedOn: paused, hasFace: hasFace)
+        ask(CutPrompt.text(job: job, lines: lines, clips: clips.filter(isThere), format: video.format, cut: old, rules: rules, pausedOn: paused, hasFace: hasFace),
+            for: doing) { [weak self] reply in self?.take(reply, for: job, video: video.id, after: old) }
+    }
+
+    /// Asks your Claude one thing at a time. When you stop it, or go to another recording, nobody uses the answer.
+    func ask(_ question: @autoclosure () -> String, for doing: Work, then use: @escaping @MainActor (CutReply) -> Void) {
+        claude.look()
+        guard work == nil, claudeReady, let recording else { return }
+        problem = nil
+        work = doing
+        let question = question()
         asking = Task { [weak self, claude] in
             let answer: Result<CutReply, any Error>
-            do { answer = .success(try await claude.reply(to: prompt)) } catch { answer = .failure(error) }
-            // Stopped, or you moved on to another recording: the answer is thrown away.
+            do { answer = .success(try await claude.reply(to: question)) } catch { answer = .failure(error) }
             guard let self, !Task.isCancelled, self.recording == recording else { return }
             self.work = nil
             switch answer {
             case .failure(let error): self.problem = error.localizedDescription
-            case .success(let reply): self.take(reply, for: job, video: video.id, after: old)
+            case .success(let reply): use(reply)
             }
         }
     }
@@ -386,7 +395,7 @@ final class DirectingModel {
             }
         }
         if case .notes(let sent) = job { notes.removeAll { sent.contains($0) } }
-        learn(reply.rule)
+        taste.learn(reply.rule)
         forgetSteps()
         self.file = file
         changed(at: job == .broll ? time : 0)
@@ -417,17 +426,7 @@ final class DirectingModel {
         addNote("\(what): “\(CutCheck.plain(shot.line.label, limit: 120))”")
     }
 
-    func forget(_ rule: String) {
-        rules.removeAll { $0 == rule }
-        defaults.set(rules, forKey: Self.rulesKey)
-    }
-
-    private func learn(_ rule: String) {
-        let rule = CutCheck.plain(rule, limit: 140)
-        guard !rule.isEmpty, !rules.contains(where: { $0.caseInsensitiveCompare(rule) == .orderedSame }) else { return }
-        rules = Array((rules + [rule]).suffix(Self.maxRules))
-        defaults.set(rules, forKey: Self.rulesKey)
-    }
+    func forget(_ rule: String) { taste.forget(rule) }
 
     // MARK: - Videos and cuts
 
@@ -443,6 +442,7 @@ final class DirectingModel {
         file.open = index
         self.file = file
         changed(at: 0)
+        posting.show()
     }
 
     func show(cut index: Int) {
@@ -518,8 +518,12 @@ final class DirectingModel {
     func redo() { step(\.future, \.past) }
 
     private func step(_ from: ReferenceWritableKeyPath<DirectingModel, [DirectingFile]>, _ to: ReferenceWritableKeyPath<DirectingModel, [DirectingFile]>) {
-        guard !isBusy, let file, let other = self[keyPath: from].popLast() else { return }
+        guard !isBusy, let file, var other = self[keyPath: from].popLast() else { return }
         self[keyPath: to].append(file)
+        // A finished video and what goes with it are real files by now, and those stay as they are.
+        for video in file.videos {
+            if let index = other.videos.firstIndex(where: { $0.id == video.id }) { (other.videos[index].made, other.videos[index].post) = (video.made, video.post) }
+        }
         self.file = other
         (canUndo, canRedo) = (!past.isEmpty, !future.isEmpty)
         changed(at: time)
@@ -847,8 +851,35 @@ final class DirectingModel {
 
     // MARK: - The finished video
 
+    /// The video on screen is finished, and nothing in it has changed since.
+    var isMade: Bool {
+        guard let file, let video, let made = video.made, project?.finished(video) != nil else { return false }
+        return made.fingerprint == file.fingerprint(of: video)
+    }
+
+    /// A video of this recording as it is now, with everything around it. You may have gone to another recording by then.
+    func saved(_ id: Int, of recording: DirectableRecording) -> (file: DirectingFile, video: Video)? {
+        let file = self.recording?.screen == recording.screen ? self.file : nil
+        guard let file = file ?? DirectingFile.load(forVideo: recording.screen), let video = file.videos.first(where: { $0.id == id }) else { return nil }
+        return (file, video)
+    }
+
+    /// Changes what belongs to a finished video, such as its texts. The cut stays the same, so the player goes on and there is nothing to undo.
+    func keep(_ id: Int, of recording: DirectableRecording, _ body: (inout Video) -> Void) {
+        guard let (old, _) = saved(id, of: recording), let index = old.videos.firstIndex(where: { $0.id == id }) else { return }
+        var new = old
+        body(&new.videos[index])
+        guard new != old else { return }
+        if self.recording?.screen == recording.screen, file != nil {
+            file = new
+            save()
+        } else {
+            try? new.write(forVideo: recording.screen)
+        }
+    }
+
     func export() {
-        guard exportProgress == nil, let project, let video, let cut, let recording else { return }
+        guard exportProgress == nil, let project, let file, let video, let cut, let recording else { return }
         pause()
         problem = nil
         exported = nil
@@ -862,10 +893,17 @@ final class DirectingModel {
         let plan = plan(for: video, cut, extras, forExport: true)
         // Earlier recordings have one name for each cut, so the video from before goes to the Bin.
         let old = project.isEarlier ? bin : nil
-        exporting = Task { [weak self] in await self?.makeVideo(plan, extras, of: recording, at: url, old: old) }
+        // What it is like now. You can change the cut while the video is being made.
+        let made = Video.Made(file: url.lastPathComponent, fingerprint: file.fingerprint(of: video), chapters: plan.chapterList ?? "")
+        exporting = Task { [weak self] in
+            guard await self?.makeVideo(plan, extras, of: recording, at: url, old: old) == true, let self else { return }
+            self.keep(video.id, of: recording) { $0.made = made }
+            self.posting.add(video: video.id)
+        }
     }
 
-    private func makeVideo(_ plan: CutTimeline, _ extras: Extras, of recording: DirectableRecording, at url: URL, old bin: Bin?) async {
+    /// Returns false when there is no video, because something went wrong or because you stopped it.
+    private func makeVideo(_ plan: CutTimeline, _ extras: Extras, of recording: DirectableRecording, at url: URL, old bin: Bin?) async -> Bool {
         let awake = StayAwake("Making a video")
         defer { withExtendedLifetime(awake) {} }
         var failure: (any Error)?
@@ -881,16 +919,23 @@ final class DirectingModel {
             failure = error
         }
         exportProgress = nil
-        guard !Task.isCancelled, self.recording == recording else { return }
-        if let failure { return problem = failure.localizedDescription }
+        guard !Task.isCancelled, self.recording == recording else { return false }
+        if let failure {
+            problem = failure.localizedDescription
+            return false
+        }
         isExportPrivate = Drive(of: url).advice.isEmpty
         exported = url
+        return true
     }
 
     func cancelExport() { exporting?.cancel() }
 
-    /// Before the app quits: waits for the video that is being made.
-    func finishExport() async { await exporting?.value }
+    /// Before the app quits: waits for the video that is being made, and for the folder that it goes in.
+    func finishUp() async {
+        await exporting?.value
+        await posting.settle()
+    }
 
     /// Where the finished video is, in words.
     var exportedPlace: String {

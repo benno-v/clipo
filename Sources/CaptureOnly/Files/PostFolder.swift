@@ -4,10 +4,10 @@ import Foundation
 ///
 ///     Ready to post/
 ///       Connect Claude to your files/
-///         How to connect Claude to your files.mp4   called after its title, which YouTube then fills in for you
-///         1 YouTube/    YouTube picture.jpg, YouTube text.docx
-///         2 Substack/   Substack picture.jpg, Substack post.docx
-///         3 X/          X picture.jpg, X posts.docx, and for an article X article picture.jpg, X article.docx
+///         How to connect Claude to your files.mp4   called after its title
+///         1 YouTube/    YouTube thumbnail.jpg, YouTube text.docx
+///         2 Substack/   Substack thumbnail.jpg, Substack post.docx
+///         3 X/          X thumbnail.jpg, X posts.docx, and for an article X article header.jpg, X article.docx
 ///
 /// It follows what you change in the app. A document that you changed yourself stays as it is, and
 /// the new one comes next to it with a number. What is no longer needed goes to the Bin.
@@ -17,6 +17,8 @@ enum PostFolder {
         case youTubePicture, youTubeText, substackPicture, substackText, xPicture, xPosts, xArticlePicture, xArticle
 
         static let pictures: [Role] = [.youTubePicture, .substackPicture, .xPicture, .xArticlePicture]
+        /// The picture for the first place where you post.
+        static func main(of post: Post) -> Role { pictures.first { $0.isWanted(in: post) } ?? .youTubePicture }
 
         var channel: Post.Channel {
             switch self {
@@ -32,11 +34,11 @@ enum PostFolder {
 
         func name(in post: Post) -> String {
             switch self {
-            case .youTubePicture, .substackPicture, .xPicture: "\(channel.name) picture"
+            case .youTubePicture, .substackPicture, .xPicture: "\(channel.name) thumbnail"
             case .youTubeText: "YouTube text"
             case .substackText: post.articles.contains(.substack) ? "Substack article" : "Substack post"
             case .xPosts: "X posts"
-            case .xArticlePicture: "X article picture"
+            case .xArticlePicture: "X article header"
             case .xArticle: "X article"
             }
         }
@@ -56,6 +58,21 @@ enum PostFolder {
         return isPlain(post.folder) && !RecordingFiles.isSymbolicLink(all) && Project.isFolder(folder) ? folder : nil
     }
 
+    /// Something from the folder, when it is really there.
+    static func file(_ role: Role, of post: Post, in project: Project) -> URL? { file(role.rawValue, in: name(of: role.channel) + "/", of: post, project) }
+    static func film(of post: Post, in project: Project) -> URL? { file(video, in: "", of: post, project) }
+
+    /// The thumbnail in such a folder, for the first place that has one.
+    static func picture(in folder: URL) -> URL? {
+        Post.Channel.allCases.map { folder.appendingPathComponent("\(name(of: $0))/\($0.name) thumbnail.jpg") }.first(where: Project.isFile)
+    }
+
+    private static func file(_ key: String, in home: String, of post: Post, _ project: Project) -> URL? {
+        guard let folder = place(of: post, in: project), let name = post.written[key]?.name else { return nil }
+        let file = folder.appendingPathComponent(home + name)
+        return Project.isFile(file) ? file : nil
+    }
+
     /// True for a name that can only mean something in the folder itself.
     static func isPlain(_ name: String) -> Bool {
         !name.isEmpty && !name.hasPrefix(".") && name.utf8.count <= 250 && CutCheck.plain(name, limit: 250) == name && !name.contains { "/:\\".contains($0) }
@@ -64,9 +81,11 @@ enum PostFolder {
     // MARK: - Bringing it up to date
 
     /// Puts everything in the folder that isn't there yet or has changed. A picture that wasn't drawn again stays as it
-    /// is. What was done is kept in `post`, also when something goes wrong halfway.
-    static func update(_ post: inout Post, video: (file: URL, fingerprint: String)?, pictures: [Role: Data], under footer: String, in project: Project, bin: Bin) throws {
-        let topic = post.topic.isEmpty ? "Video" : post.topic
+    /// is. What was done is kept in `post`, also when something goes wrong halfway. `usual` is what the folder is called
+    /// until the video has a topic.
+    static func update(_ post: inout Post, usual: String, video: (file: URL, fingerprint: String)?, pictures: [Role: Data], under footer: String, in project: Project,
+                       bin: Bin) throws {
+        let topic = [post.topic, Project.clean(usual)].first { !$0.isEmpty } ?? "Video"
         try project.check()
         try RecordingFiles.prepareRecordingsFolder(at: project.folder(.posts))
         var folder: URL
@@ -93,7 +112,7 @@ enum PostFolder {
                 rmdir(home.path)
             }
         }
-        if let video { try put(video.file, video.fingerprint, in: folder, &post, project, bin) }
+        if let video { try put(video.file, video.fingerprint, in: folder, called: topic, &post, project, bin) }
     }
 
     private static func put(_ data: Data, as role: Role, in home: URL, _ post: inout Post, _ project: Project, _ bin: Bin) throws {
@@ -112,8 +131,8 @@ enum PostFolder {
     }
 
     /// A copy of the finished video takes no extra room on the drive of a Mac.
-    private static func put(_ video: URL, _ fingerprint: String, in folder: URL, _ post: inout Post, _ project: Project, _ bin: Bin) throws {
-        let title = Project.clean(post.shown(.youTubeTitle)), name = title.isEmpty ? post.topic : title, ending = "." + video.pathExtension
+    private static func put(_ video: URL, _ fingerprint: String, in folder: URL, called topic: String, _ post: inout Post, _ project: Project, _ bin: Bin) throws {
+        let title = Project.clean(post.shown(.youTubeTitle)), name = title.isEmpty ? topic : title, ending = "." + video.pathExtension
         let old = post.written[Self.video], file = old.map { folder.appendingPathComponent($0.name) }.flatMap { Project.isFile($0) ? $0 : nil }
         if let old, let file, old.fingerprint == fingerprint {
             guard !isCalled(old.name, name, ending: ending) else { return }
@@ -161,18 +180,18 @@ enum PostFolder {
         switch role {
         case .youTubePicture, .substackPicture, .xPicture, .xArticlePicture: return nil
         case .youTubeText:
-            for slot in post.slots(.youTube) { add(slot, under: post.name(of: slot)) }
+            for slot in post.slots(.youTube) { add(slot, under: Post.name(of: slot)) }
             let others = post.titles.filter { $0 != post.shown(.youTubeTitle) }
             if !isEmpty, !others.isEmpty {
                 file.add(.middle, "Other ideas for the title")
                 file.add(lines: others.joined(separator: "\n"))
             }
         case .xPosts:
-            for slot in post.slots(.x) where !slot.isInXArticle { add(slot, under: post.name(of: slot)) }
+            for slot in post.slots(.x) where !slot.isInXArticle { add(slot, under: Post.name(of: slot)) }
         case .substackText:
             add(.substackTitle, as: .title)
             add(.substackSubtitle, as: .subtitle)
-            add(.substackText)
+            add(post.articles.contains(.substack) ? .substackArticle : .substackPost)
         case .xArticle:
             add(.xArticleTitle, as: .title)
             add(.xArticle)

@@ -211,7 +211,10 @@
         "substackSubtitle": {
           "type": "string"
         },
-        "substackText": {
+        "substackPost": {
+          "type": "string"
+        },
+        "substackArticle": {
           "type": "string"
         },
         "xPost": {

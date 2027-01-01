@@ -196,6 +196,60 @@ struct Choices<Value: Hashable>: View {
     }
 }
 
+/// Names next to each other, with a line under the one you are on.
+struct Tabs<Value: Hashable>: View {
+    private let all: [Value]
+    private let now: Value
+    private let name: (Value) -> String
+    private let go: (Value) -> Void
+
+    init(_ all: [Value], now: Value, name: @escaping (Value) -> String, go: @escaping (Value) -> Void) {
+        self.all = all
+        self.now = now
+        self.name = name
+        self.go = go
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(all, id: \.self) { item in
+                Button { go(item) } label: {
+                    Caps(name(item), item == now ? Theme.white : Theme.soft)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .overlay(alignment: .bottom) { if item == now { Rectangle().fill(Theme.ice).frame(height: 2) } }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(item == now ? .isSelected : [])
+            }
+        }
+        .frame(height: 40)
+    }
+}
+
+/// The colours that your words can have, as dots.
+struct AccentDots: View {
+    let now: Look.Accent
+    let pick: (Look.Accent) -> Void
+
+    var body: some View {
+        HStack(spacing: 16) {
+            ForEach(Look.Accent.allCases) { accent in
+                let isOn = accent == now, rgb = accent.rgb
+                Button { pick(accent) } label: {
+                    Circle().fill(Color(red: rgb.0, green: rgb.1, blue: rgb.2)).frame(width: 20, height: 20)
+                        .padding(4)
+                        .overlay { if isOn { Circle().strokeBorder(Theme.white, lineWidth: 1.5) } }
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .help(accent.name).accessibilityLabel(accent.name)
+                .accessibilityAddTraits(isOn ? .isSelected : [])
+            }
+        }
+    }
+}
+
 /// What a menu looks like while it is closed: the choice, in a field.
 struct MenuFace: View {
     let text: String

@@ -90,8 +90,10 @@ struct SettingsView<Rooms: View>: View {
                     Connected(claude: claude, way: way, isVoiceNext: isVoiceNext, goOn: goOn)
                 } else {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text("Connect your Claude, once").font(.system(size: 20, weight: .semibold))
-                        Text("Claude makes your cuts. \(Brand.name) has none of its own, so it works with the one you already use.").words(Theme.soft)
+                        Text(claude.needsNewExtension ? "Add \(Brand.name) to Claude once more" : "Connect your Claude, once").font(.system(size: 20, weight: .semibold))
+                        Text(claude.needsNewExtension
+                            ? "This version came with a new add-on, so that Claude can also write the texts that go with your videos. The two steps are right below."
+                            : "Claude makes your cuts and writes your texts. \(Brand.name) has none of its own, so it works with the one you already use.").words(Theme.soft)
                     }
                 }
                 if let problem = claude.problem { ProblemNote(text: problem) }
@@ -155,9 +157,13 @@ struct SettingsView<Rooms: View>: View {
         VStack(alignment: .leading, spacing: 9) {
             Text("""
                 When you ask for a cut: the words you said, how long each line is, whether you clicked or moved the pointer during it, \
-                the cut you have now, your notes and your taste. Of your own clips, it is what you wrote about them, how long they are and whether they have sound. \
-                The video, the sound, the pictures and the names of your files stay on this Mac.
+                the cut you have now, your notes and your taste. Of your own clips, it is what you wrote about them, how long they are and whether they have sound.
                 """).words(Theme.soft)
+            Text("""
+                When you get a video ready to post: what you say and show in it, the texts you have now, your notes, your wishes for the texts, \
+                and what you wrote about the way you write.
+                """).words(Theme.soft)
+            Text("The video, the sound, the pictures, your links and the names of your files stay on this Mac.").words(Theme.soft)
             Text("""
                 It goes to the account that you are signed in to in Claude, and counts towards your plan there. \
                 \(Brand.name) never sees your password or your other chats.
@@ -210,7 +216,7 @@ private struct ClaudeWays: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Hairline()
-            row("The Claude app", isAdding ? "Two steps, and you only do this once." : aboutTheApp, .app) {
+            row("The Claude app", aboutTheApp, .app) {
                 if claude.hasExtension, claude.way == .app {
                     Button("Add it again") { claude.addExtension() }.buttonStyle(LineButton())
                 } else if claude.hasExtension {
@@ -246,6 +252,7 @@ private struct ClaudeWays: View {
     private var isAdding: Bool { claude.way == .app && claude.hasClaudeApp && !claude.hasExtension }
 
     private var aboutTheApp: String {
+        if isAdding { return claude.needsNewExtension ? "Your Claude still has the add-on of an earlier \(Brand.name)." : "Two steps, and you only do this once." }
         if claude.hasExtension, claude.way == .app { return "Does Claude say it can't find \(Brand.name)? Then add it again." }
         if claude.hasExtension { return "You press Return in Claude, and the next cut comes in here by itself." }
         if claude.hasClaudeApp { return "The easiest way. It puts a small add-on in your Claude app, so that Claude and \(Brand.name) can talk." }
@@ -311,14 +318,27 @@ private struct AboutTheApp: View {
 /// What you do in the Claude app after you pressed the button here.
 private struct AddToClaude: View {
     let claude: ClaudeLink
+    /// The first time, you come here with a button that opens Claude. With a new add-on you still have to press one.
+    @State private var isOpen = false
 
     var body: some View {
+        let isNew = claude.needsNewExtension
         VStack(alignment: .leading, spacing: 11) {
-            GuideStep(1, "Claude opens and shows \(Brand.name)'s add-on. Press Install there. It asks if you are sure, so press Install again.")
+            GuideStep(1, isNew
+                ? "Press Open it in Claude. Claude shows the new add-on, and you press Install there, or Update if it says that. If it asks if you are sure, press it again."
+                : "Claude opens and shows \(Brand.name)'s add-on. Press Install there. It asks if you are sure, so press Install again.")
             GuideStep(2, "Come back here and press Done.")
             HStack(spacing: 8) {
-                Button("Done") { claude.finishAdding() }.buttonStyle(CommandButton())
-                Button("Open it again") { claude.addExtension() }.buttonStyle(LineButton())
+                if isNew, !isOpen {
+                    Button("Open it in Claude") {
+                        claude.addExtension()
+                        isOpen = true
+                    }
+                    .buttonStyle(CommandButton())
+                } else {
+                    Button("Done") { claude.finishAdding() }.buttonStyle(CommandButton())
+                    Button("Open it again") { claude.addExtension() }.buttonStyle(LineButton())
+                }
             }
             .padding(.vertical, 2)
             Text("""
@@ -326,7 +346,10 @@ private struct AddToClaude: View {
                 extension that you add from a file. This one only uses one small folder of its own, in Movies.
                 """).small()
             Text("""
-                Does Claude say that it has \(Brand.name) already? Then press Done. Nothing happens there? Quit Claude, then press Open it again. \
+                Does Claude say that it has \(Brand.name) already? \(isNew
+                    ? "Then take the old one out first: in Claude, open Settings, then Desktop app, and press Manage next to Extensions."
+                    : "Then press Done.") \
+                Nothing happens there? Quit Claude, then press Open it again. \
                 If your work has switched off extensions, use copy and paste.
                 """).small()
         }

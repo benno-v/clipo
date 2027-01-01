@@ -260,6 +260,11 @@ final class ProjectsModel {
         change("Moving a video to the Bin") { [bin] in try project.discard(video, into: bin) }
     }
 
+    func discard(_ package: ProjectContents.Package, in project: Project) {
+        guard !isLocked(project) else { return }
+        change("Moving a folder to the Bin") { [bin] in try project.discard(package, into: bin) }
+    }
+
     func discard(_ own: ProjectContents.Own, in project: Project) {
         guard !isLocked(project) else { return }
         change("Moving a file to the Bin") { [bin] in try project.discard(own, into: bin) }

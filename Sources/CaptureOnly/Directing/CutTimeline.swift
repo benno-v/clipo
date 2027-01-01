@@ -27,6 +27,11 @@ struct MouseTrack: Sendable, Equatable {
             .filter { (0...1).contains($0.x) && (0...1).contains($0.y) }.sorted { $0.t < $1.t }
     }
 
+    /// Where the mouse went in a recording. Empty when nobody wrote that down.
+    static func load(for recording: DirectableRecording) -> MouseTrack {
+        (try? CursorLog.load(from: CursorLog.url(forVideo: recording.screen))).map { MouseTrack(log: $0) } ?? .empty
+    }
+
     /// The pointer counts as showing something when it travels this share of the screen.
     static let travel = 0.08
     /// It rests when it stays this close to one place for this many seconds.

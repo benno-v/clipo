@@ -6,6 +6,7 @@ import SwiftUI
 struct ContentView: View {
     let studio: Studio
     var tool = DirectingTool.notes
+    var page = PostPage.picture
     /// Whether this Mac can turn speech into text by itself, or what is in the way.
     var hearing: @Sendable () async -> Transcriber.Readiness = Transcriber.readiness
 
@@ -36,7 +37,7 @@ struct ContentView: View {
                         studio.room = .direct
                     }
                 case .direct:
-                    DirectingView(model: directing, projects: projects, rooms: rooms, tool: tool)
+                    DirectingView(model: directing, projects: projects, rooms: rooms, tool: tool, page: page)
                 case .settings:
                     SettingsView(claude: directing.claude, rooms: rooms, lookForHearing: hearing, stop: directing.stopAsking) { studio.room = .projects }
                 }

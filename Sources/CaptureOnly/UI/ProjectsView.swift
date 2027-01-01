@@ -132,7 +132,7 @@ struct NameSheet: View {
                 .padding(.horizontal, 12).frame(height: 38)
                 .field(isActive: isTyping)
                 .onSubmit(save)
-            if isNew { Text("It gets a folder with everything in its place: Recordings, Full size, Shorts, Clips and Music.").small() }
+            if isNew { Text("It gets a folder with everything in its place: your recordings, the finished videos, and what you need to post them.").small() }
             HStack(spacing: 10) {
                 Spacer()
                 Button("Cancel") { dismiss() }.buttonStyle(LineButton()).keyboardShortcut(.cancelAction)
@@ -273,9 +273,10 @@ private struct ProjectList: View {
     private var firstSteps: some View {
         VStack(alignment: .leading, spacing: 13) {
             Text("A project is one folder with everything for a video, or for a few that belong together.").fixedSize(horizontal: false, vertical: true)
-            GuideStep(1, "Give it a name. The app makes the folders in it: Recordings, Full size, Shorts, Clips and Music.")
+            GuideStep(1, "Give it a name. The app makes the folders in it: Recordings, Full size, Shorts, Ready to post, Clips and Music.")
             GuideStep(2, "Record into it. Every recording gets its own folder, so nothing gets mixed up.")
             GuideStep(3, "Direct your videos. The finished ones land in Full size and Shorts by themselves.")
+            GuideStep(4, "Get a video ready to post. Its thumbnails and texts land in Ready to post, one folder for each video.")
         }
         .padding(24)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -364,7 +365,7 @@ private struct ProjectActions: View {
             Divider()
             Button("Keep only the finished videos…") {
                 throwing = Throwing(title: "Keep only the finished videos of “\(project.name)”?",
-                                    text: "The folder Recordings goes to the Bin, with \(count(contents.recordings.count, "recording", "recordings")), all your cuts and anything else in it. That frees \(contents.recordings.reduce(0) { $0 + $1.bytes }.asSize) once you empty the Bin. You can't make new cuts after that. The finished videos, clips and music stay.") {
+                                    text: "The folder Recordings goes to the Bin, with \(count(contents.recordings.count, "recording", "recordings")), all your cuts and anything else in it. That frees \(contents.recordings.reduce(0) { $0 + $1.bytes }.asSize) once you empty the Bin. You can't make new cuts after that. The finished videos stay, and so do the folders under Ready to post, your clips and your music.") {
                     model.discardRecordings(in: project)
                 }
             }
@@ -415,6 +416,9 @@ private struct ProjectPage: View {
         }
         group("Full size", isEmpty: contents.finished(.wide).isEmpty, "Your finished 16:9 videos land here.") { videos(.wide) }
         group("Shorts", isEmpty: contents.finished(.tall).isEmpty, "Your finished shorts land here.") { videos(.tall) }
+        group("Ready to post", isEmpty: contents.packages.isEmpty, "The thumbnails and texts for your videos land here, one folder for each.") {
+            ForEach(contents.packages) { item in PackageItem(item: item) { packageActions(item) } }
+        }
         if !contents.own.isEmpty {
             group("Clips and music", isEmpty: false, "") {
                 ForEach(contents.own) { item in OwnItem(item: item) { ownActions(item) } }
@@ -467,6 +471,19 @@ private struct ProjectPage: View {
         Divider()
         Button("Move to the Bin…", role: .destructive) {
             throwing = Throwing(title: "Move “\(item.name)” to the Bin?", text: "It is \(item.bytes.asSize). As long as you keep the recording, you can make it again from the same cut.") {
+                model.discard(item, in: project)
+            }
+        }
+        .disabled(isLocked)
+    }
+
+    @ViewBuilder
+    private func packageActions(_ item: ProjectContents.Package) -> some View {
+        Button("Show in Finder") { show(item.folder) }
+        Divider()
+        Button("Move to the Bin…", role: .destructive) {
+            throwing = Throwing(title: "Move “\(item.name)” to the Bin?",
+                                text: "Everything in this folder goes, also what you changed or put there yourself. The finished video stays, and so do the texts in the app, so you can make the folder again.") {
                 model.discard(item, in: project)
             }
         }
@@ -543,6 +560,30 @@ private struct VideoItem<Actions: View>: View {
             Button { NSWorkspace.shared.open(item.file) } label: { Text("Play").frame(minWidth: 36) }.buttonStyle(LineButton()).help("Opens it in your video player")
         } menu: { menu }
         .task(id: item.id) { look = await RecordingLook.load(video: item.file) }
+    }
+}
+
+/// The folder for one video, with its thumbnail.
+private struct PackageItem<Actions: View>: View {
+    let item: ProjectContents.Package
+    @ViewBuilder let menu: Actions
+    @State private var picture: CGImage?
+
+    var body: some View {
+        ItemRow(name: item.name, about: "\(day(item.date)). \(item.bytes.asSize)") {
+            Group {
+                if let picture { Image(decorative: picture, scale: 1).resizable().scaledToFit() } else { Image(systemName: "folder").foregroundStyle(Theme.soft) }
+            }
+            .frame(width: 107, height: 60)
+            .background(Theme.deck, in: RoundedRectangle(cornerRadius: 3))
+        } extra: {
+            Button { NSWorkspace.shared.open(item.folder) } label: { Text("Open").frame(minWidth: 36) }.buttonStyle(LineButton()).help("Opens the folder in Finder")
+        } menu: { menu }
+        // The app draws it again when you change something about it.
+        .task(id: item) {
+            guard let file = item.picture else { return picture = nil }
+            picture = await Task.detached { Thumbnail.small(file, longest: 240) }.value
+        }
     }
 }
 
@@ -632,6 +673,7 @@ private func show(_ file: URL) { NSWorkspace.shared.activateFileViewerSelecting(
 private func about(_ contents: ProjectContents) -> String {
     let wide = contents.finished(.wide).count, tall = contents.finished(.tall).count
     let parts = [contents.recordings.isEmpty ? nil : count(contents.recordings.count, "recording", "recordings"),
-                 wide == 0 ? nil : "\(wide) full size", tall == 0 ? nil : count(tall, "short", "shorts")].compactMap { $0 }
+                 wide == 0 ? nil : "\(wide) full size", tall == 0 ? nil : count(tall, "short", "shorts"),
+                 contents.packages.isEmpty ? nil : "\(contents.packages.count) ready to post"].compactMap { $0 }
     return parts.isEmpty ? "Nothing in it yet" : parts.joined(separator: ", ")
 }
