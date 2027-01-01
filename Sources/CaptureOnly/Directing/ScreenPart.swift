@@ -63,19 +63,25 @@ enum ScreenPart {
         let spot = CGPoint(x: (pointer?.x ?? 0.5) * columns, y: (pointer?.y ?? 0.5) * rows)
         // 640 points can still be read. It gets wider when a whole row only fits then.
         let usual = min(max(640 / max(points, 1), 0.3), 0.6)
-        var best = (part: CGRect(x: 0, y: 0, width: 1, height: 1), good: -1.0)
+        var best = (x: 0, y: 0, w: Map.columns, h: map.rows, good: -1.0)
         for more in [1, 1.15, 1.3, 1.45, 1.6] {
             let w = max(1, min(Int((columns * usual * more).rounded()), Map.columns, Int(rows * shape))), h = min(max(1, Int((Double(w) / shape).rounded())), map.rows)
             for y in 0...(map.rows - h) {
                 for x in 0...(Map.columns - w) {
                     let good = good(x, y, w, h, on: map, spot)
-                    if good > best.good {
-                        best = (CGRect(x: Double(x) / columns, y: Double(y) / rows, width: Double(w) / columns, height: Double(h) / rows), good)
-                    }
+                    if good > best.good { best = (x, y, w, h, good) }
                 }
             }
         }
-        return best
+        let top = top(best.x, best.y, best.w, best.h, on: map)
+        return (CGRect(x: Double(best.x) / columns, y: Double(top) / rows, width: Double(best.w) / columns, height: Double(best.h) / rows), best.good)
+    }
+
+    /// A little higher or lower, so that its top goes through as little as possible. That is where people look first, and half
+    /// a title looks like a mistake.
+    private static func top(_ x: Int, _ y: Int, _ w: Int, _ h: Int, on map: Map) -> Int {
+        func cut(_ y: Int) -> Int { y == 0 ? 0 : map.edges.count(x, y, w, 1) }
+        return (max(0, y - h / 6)...min(map.rows - h, y + h / 6)).min { (cut($0), abs($0 - y), $0) < (cut($1), abs($1 - y), $1) } ?? y
     }
 
     private static func good(_ x: Int, _ y: Int, _ w: Int, _ h: Int, on map: Map, _ spot: CGPoint) -> Double {

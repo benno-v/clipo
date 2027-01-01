@@ -47,6 +47,18 @@ final class ScreenPartTests: XCTestCase {
         XCTAssertEqual(self.part(map(words: text, boxes: [window]), CGPoint(x: 0.3, y: 0.3)).width, part.width)
     }
 
+    /// A page in a browser, with a title above a list, a little higher or lower each time.
+    func testItNeverStartsHalfwayThroughATitle() {
+        for down in stride(from: 0.0, to: 64, by: 4) {
+            func place(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> CGRect { CGRect(x: x / 1512 * 384, y: (y + down) / 1512 * 384, width: w / 1512 * 384, height: h / 1512 * 384) }
+            let rows = (0..<6).map { Double($0) * 76 }, title = [place(446, 140, 145, 20), place(446, 177, 270, 11)]
+            let words = title + rows.flatMap { [place(462, 246 + $0, 32, 32), place(510, 248 + $0, 130, 28), place(1202, 246 + $0, 84, 32)] }
+            let map = map(words: words, boxes: [place(166, 90, 1180, 800)] + rows.map { place(446, 230 + $0, 860, 64) })
+            let top = part(map, CGPoint(x: 1244.0 / 1512, y: (338 + down) / 982)).minY
+            XCTAssertFalse(words.contains { $0.minY < top && top < $0.maxY }, "it starts at \(top), with the title at \(title[0])")
+        }
+    }
+
     func testABigScreenIsShownCloser() {
         let words = [CGRect(x: 160, y: 100, width: 60, height: 40)]
         XCTAssertGreaterThan(part(map(words: words), nil, points: 1280).width, part(map(words: words), nil, points: 2560).width)

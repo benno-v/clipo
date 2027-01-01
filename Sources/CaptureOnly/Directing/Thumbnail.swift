@@ -131,8 +131,8 @@ private struct ThumbnailPainter {
     /// So wide that the words get two lines at most.
     private var isBanner: Bool { w / h > 2 }
     private static let pure = Ink.colour(1, 1, 1)
-    /// How high your head is. In a picture that is less wide there is less room for it next to the words.
-    private func head(tall: Double, banner: Double, usual: Double) -> Double { h * (isTall ? tall : isBanner ? banner : usual * min(1, w / h / 1.6)) }
+    /// How high your head or your photo is. In a picture that is less wide there is less room for it next to the words.
+    private func high(tall: Double, banner: Double, usual: Double) -> Double { h * (isTall ? tall : isBanner ? banner : usual * min(1, w / h / 1.6)) }
 
     func draw(_ design: Post.Picture.Design) {
         switch design {
@@ -146,7 +146,7 @@ private struct ThumbnailPainter {
 
     /// Big words on your colour, with you next to them.
     private func bold() {
-        let head = head(tall: 0.27, banner: 0.62, usual: 0.55), top = isTall ? h * 0.47 : isBanner ? h * 0.09 : h * 0.65 - head
+        let head = high(tall: 0.27, banner: 0.62, usual: 0.55), top = isTall ? h * 0.47 : isBanner ? h * 0.09 : h * 0.65 - head
         let middle = CGPoint(x: (isTall ? 0.5 : isBanner ? 0.78 : 0.755) * w, y: top + head * 0.6)
         pen.fill(all, accent)
         pen.glow(Self.pure.at(0.75), at: middle, radius: side * 0.85, in: all)
@@ -167,7 +167,7 @@ private struct ThumbnailPainter {
     /// Your screen in a window, you in front of it, and the words on tape.
     private func window() {
         backdrop(parts.screen ?? parts.face?.photo, dark: 0.68)
-        let head = head(tall: 0.24, banner: 0.58, usual: 0.5), top = isTall ? h * 0.56 : isBanner ? h * 0.14 : h * 0.68 - head
+        let head = high(tall: 0.24, banner: 0.58, usual: 0.5), top = isTall ? h * 0.56 : isBanner ? h * 0.14 : h * 0.68 - head
         let middle = CGPoint(x: (isTall ? 0.64 : isBanner ? 0.83 : 0.79) * w, y: top + head * 0.5)
         pen.glow(accent.at(0.55), at: middle, radius: side * 0.75, in: all)
         if let face = parts.face {
@@ -196,19 +196,23 @@ private struct ThumbnailPainter {
         // Where it starts to get lighter, and where all of it can be seen.
         var dark = isTall ? (0.3, 0.64) : (0.18, 0.68)
         if let face = parts.face {
-            let head = head(tall: 0.27, banner: 0.72, usual: 0.58)
+            let head = high(tall: 0.27, banner: 0.72, usual: 0.58)
             let spot = place(face, at: (isTall ? 0.5 : isBanner ? 0.76 : 0.735) * w, top: isTall ? h * 0.5 : isBanner ? h * 0.06 : h * 0.67 - head, head: head)
+            // Where the photo ends, the room goes over into the calm copy of it. Your hair stays the way it is.
+            let deep = spot.width * 0.16, hair = face.head.minY * spot.width / Double(max(face.photo.width, 1)), person = face.isCutOff ? nil : face.person
             pen.ctx.saveGState()
             pen.ctx.beginTransparencyLayer(auxiliaryInfo: nil)
             pen.put(face.photo, in: spot)
-            fade(spot, by: 0.16, top: true)
+            fade(spot, top: person != nil || face.isCutOff ? deep : min(max(hair, deep * 0.3), deep))
+            if let person { pen.put(person, in: spot) }
+            fade(spot, sides: deep)
             pen.ctx.endTransparencyLayer()
             pen.ctx.restoreGState()
         } else if let screen = parts.screen {
             // Most screens are light, and then nobody can read white words on it. So it starts next to them.
             let spot = isTall ? area(0, 0.44, 1, 0.56) : area(0.5, 0, 0.5, 1)
             pen.put(Thumbnail.part(of: screen, across: spot.width / spot.height, from: 0), in: spot)
-            dark = isTall ? (0.44, 0.6) : (0.5, 0.66)
+            dark = isTall ? (0.44, 0.52) : (0.5, 0.6)
         }
         pen.shade(Ink.void.at(0.95), from: isTall ? at(0, dark.0) : at(dark.0, 0), to: isTall ? at(0, dark.1) : at(dark.1, 0), in: all)
         let box = isTall ? area(0.08, 0.1, 0.84, 0.34) : area(0.055, 0.12, isBanner ? 0.48 : 0.45, 0.76)
@@ -247,14 +251,14 @@ private struct ThumbnailPainter {
         pen.put(person, in: spot)
         pen.ctx.setBlendMode(.normal)
         // Where the photo ends you would be cut off straight.
-        fade(spot, by: 0.08, top: false)
+        fade(spot, sides: spot.width * 0.08)
         pen.ctx.endTransparencyLayer()
         pen.ctx.restoreGState()
     }
 
     /// Your photo on a card that is a little tilted, for when this Mac can't cut you out.
     private func card(_ face: Thumbnail.Face, at x: Double, edge: Double, _ colour: CGColor) {
-        let high = (isTall ? 0.4 : 0.76) * h, wide = high * (isTall ? 1.05 : 0.84)
+        let high = high(tall: 0.4, banner: 0.76, usual: 0.76), wide = high * (isTall ? 1.05 : 0.84)
         let photo = CGSize(width: face.photo.width, height: face.photo.height)
         // From a little above your head to your shoulders.
         let tall = min(face.head.height * 1.75, photo.height, photo.width * high / wide), across = tall * wide / high
@@ -270,18 +274,17 @@ private struct ThumbnailPainter {
         pen.ctx.restoreGState()
     }
 
-    /// Takes away the hard edge where a photo ends inside the picture.
-    private func fade(_ spot: CGRect, by share: Double, top: Bool) {
-        let deep = spot.width * share
+    /// Takes away the hard edge where a photo ends inside the picture, over this many pixels.
+    private func fade(_ spot: CGRect, sides: Double = 0, top: Double = 0) {
         pen.ctx.setBlendMode(.destinationOut)
-        if spot.minX > 0 {
-            pen.shade(Ink.black, from: CGPoint(x: spot.minX, y: 0), to: CGPoint(x: spot.minX + deep, y: 0), in: CGRect(x: 0, y: 0, width: spot.minX + deep, height: h))
+        if sides > 0, spot.minX > 0 {
+            pen.shade(Ink.black, from: CGPoint(x: spot.minX, y: 0), to: CGPoint(x: spot.minX + sides, y: 0), in: CGRect(x: 0, y: 0, width: spot.minX + sides, height: h))
         }
-        if spot.maxX < w {
-            pen.shade(Ink.black, from: CGPoint(x: spot.maxX, y: 0), to: CGPoint(x: spot.maxX - deep, y: 0), in: CGRect(x: spot.maxX - deep, y: 0, width: w - spot.maxX + deep, height: h))
+        if sides > 0, spot.maxX < w {
+            pen.shade(Ink.black, from: CGPoint(x: spot.maxX, y: 0), to: CGPoint(x: spot.maxX - sides, y: 0), in: CGRect(x: spot.maxX - sides, y: 0, width: w - spot.maxX + sides, height: h))
         }
-        if top, spot.minY > 0 {
-            pen.shade(Ink.black, from: CGPoint(x: 0, y: spot.minY), to: CGPoint(x: 0, y: spot.minY + deep), in: CGRect(x: 0, y: 0, width: w, height: spot.minY + deep))
+        if top > 0, spot.minY > 0 {
+            pen.shade(Ink.black, from: CGPoint(x: 0, y: spot.minY), to: CGPoint(x: 0, y: spot.minY + top), in: CGRect(x: 0, y: 0, width: w, height: spot.minY + top))
         }
         pen.ctx.setBlendMode(.normal)
     }

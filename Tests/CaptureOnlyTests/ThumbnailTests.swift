@@ -48,6 +48,27 @@ final class ThumbnailTests: XCTestCase {
         XCTAssertNil(Thumbnail.draw(Post.Picture(), Thumbnail.Parts(), look: Look(), size: .zero))
     }
 
+    /// On Substack your photo ends inside the picture. The room goes over into something calm there, and you don't.
+    func testYourHairStaysWhole() throws {
+        let block = CGRect(x: 800, y: 0, width: 320, height: 990), head = CGRect(x: 800, y: 90, width: 320, height: 450), size = Thumbnail.size(.substackPicture, .wide)
+        let photo = try picture(1920, 1080, 0.9, 0.9, 0.9, block: block), cutOut = try picture(1920, 1080, 0.9, 0.9, 0.9, block: block, isClear: true)
+        for person in [cutOut, nil] {
+            let parts = Thumbnail.Parts(face: Thumbnail.Face(photo: photo, person: person, head: head)), made = try XCTUnwrap(Thumbnail.draw(Post.Picture(design: .photo), parts, look: Look(), size: size))
+            // You are one dark colour, so that goes from the bottom all the way up to your hair.
+            let you = try column(0.735, of: made).reversed().prefix { abs($0 - 77) < 5 }.count
+            XCTAssertGreaterThan(Double(you) / size.height, 0.8, person == nil ? "as a whole photo" : "cut out")
+        }
+    }
+
+    /// How red the dots are at this place across the picture, from the top down.
+    private func column(_ x: Double, of image: CGImage) throws -> [Int] {
+        let ctx = try XCTUnwrap(CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: image.width * 4,
+                                          space: XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB)), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        let bytes = try XCTUnwrap(ctx.data).assumingMemoryBound(to: UInt8.self)
+        return withExtendedLifetime(ctx) { (0..<image.height).map { Int(bytes[($0 * image.width + Int(x * Double(image.width))) * 4]) } }
+    }
+
     func testTheShapes() {
         XCTAssertEqual(Thumbnail.size(.youTubePicture, .wide), CGSize(width: 3840, height: 2160))
         XCTAssertEqual(Thumbnail.size(.youTubePicture, .tall), CGSize(width: 2160, height: 3840))
