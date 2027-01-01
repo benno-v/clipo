@@ -48,7 +48,7 @@ Your Mac finds these moments and cuts you out of the room behind you by itself. 
 
 ## 4. Copy and post
 
-Under **1 YouTube**, **2 Substack** and **3 X** you go through the same steps as on those sites, in the same order. Every text has a **Copy** button, and the blue one is next. The video and the pictures can be dragged out of the window, straight to where you need them.
+Under **1 YouTube**, **2 Substack** and **3 X** you go through the same steps as on those sites, in the same order. Every text has a **Copy** button, and the white one is next. The video and the pictures can be dragged out of the window, straight to where you need them.
 
 - **Start with YouTube.** Paste the link of your video in Clipo when it is there. It then goes in your other texts by itself. The links of your Substack post and your article on X work the same way.
 - **Only you know.** Claude doesn't make up what it can't know. It leaves a gap, such as `[how long it took you]`, and Clipo shows it in yellow. Fill it in once, on the right.

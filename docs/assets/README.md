@@ -10,6 +10,7 @@ Images used by the README and the wiki. The wiki gets a copy of this folder when
 | `workflow.png` | 2400 × 880 | README "Why it exists" and wiki Home |
 | `directing-room.png` | 2240 wide | The Directing room with a made-up recording. README "What it does", the banner, the social previews, and wiki "Directing a recording" |
 | `directing-room-short.png` | 2240 wide | The same room with a short. README "Direct" and wiki "Directing a recording" |
+| `ready-to-post.png` | 2240 wide | The last step, with everything to post a video. README "Ready to post" and wiki "Getting ready to post" |
 | `connect-claude.png` | 2240 wide | Settings, where you connect your own Claude. Wiki "Directing a recording" |
 | `record-room.png` | 2240 wide | The Record side with a made-up screen and person. Wiki "Quick start" |
 | `projects-room.png` | 2240 wide | The Projects room with made-up projects. Wiki "Projects and files" |
@@ -36,12 +37,13 @@ The pictures of the app are made by a test, so they never show a real screen, pe
 CAPTURE_ONLY_STILLS=~/Desktop/stills swift test --filter PictureTests
 ```
 
-Then copy these from that folder to here, the first five 2240 pixels wide. Of the fifth, leave out the empty part at the bottom:
+Then copy these from that folder to here, the first six 2240 pixels wide. Of the sixth, leave out the empty part at the bottom:
 
 | From | To |
 |---|---|
 | `app-direct-05-notes.png` | `directing-room.png` |
 | `app-direct-13-short.png` | `directing-room-short.png` |
+| `app-post-04-thumbnail.png` | `ready-to-post.png` |
 | `app-record-2-ready.png` | `record-room.png` |
 | `app-projects-3-list.png` | `projects-room.png` |
 | `app-claude-2-connect.png` | `connect-claude.png` |
