@@ -30,7 +30,7 @@ You can make a full-size video for YouTube, shorts, or both from one take. Nothi
 
 ## The idea in one picture
 
-![Record once, get separate files, direct the cut](../assets/workflow.png)
+![Record once, get separate files, direct the cut, and get it ready to post](../assets/workflow.png)
 
 1. **Record.** Press the space bar to start and stop.
 2. **Direct.** Say what you think. Claude makes the next cut.

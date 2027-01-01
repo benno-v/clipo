@@ -7,9 +7,9 @@
 //
 //     node design/pictures/draw-pictures.js
 //
-// The pictures of the app itself (directing-room.png, record-room.png and projects-room.png) and the
-// two frames of a finished video (video-full-size.jpg and video-short.jpg) come from a test, see
-// docs/assets/README.md. Put new ones there first, because they are in the pictures drawn here.
+// The pictures of the app itself (directing-room.png, record-room.png and projects-room.png), the two
+// frames of a finished video (video-full-size.jpg and video-short.jpg) and the thumbnail come from a test,
+// see docs/assets/README.md. Put new ones there first, because they are in the pictures drawn here.
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
@@ -21,7 +21,7 @@ const name = plist.match(/<key>CFBundleName<\/key>\s*<string>([^<]+)<\/string>/)
 const inline = file => `data:image/${file.endsWith('.jpg') ? 'jpeg' : 'png'};base64,${fs.readFileSync(file).toString('base64')}`;
 const icon = inline(path.join(root, 'assets', 'AppIcon-1024.png'));
 const room = inline(path.join(assets, 'directing-room.png'));
-const fullSize = inline(path.join(assets, 'video-full-size.jpg')), short = inline(path.join(assets, 'video-short.jpg'));
+const fullSize = inline(path.join(assets, 'video-full-size.jpg')), short = inline(path.join(assets, 'video-short.jpg')), thumbnail = inline(path.join(assets, 'thumbnail.jpg'));
 
 const white = '#F0F0FA', ice = '#7DC7FF', red = '#FF4B44';
 const font = `Inter, -apple-system, "Helvetica Neue", Arial, sans-serif`;
@@ -72,32 +72,38 @@ function corners(x, y, w, h, arm = 16) {
   return one(x, y, 1, 1) + one(x + w, y, -1, 1) + one(x, y + h, 1, -1) + one(x + w, y + h, -1, -1);
 }
 
-/** Record once, get separate files, direct. */
+/** Record once, get separate files, direct, and get it ready to post. */
 function workflow() {
+  const soft = '#9EA7B5', words = (x, y, rows, look) => rows.map((row, i) => `<text x="${x}" y="${y + i * (look.step || 22)}" fill="${look.fill || soft}" font-size="${look.size}" font-weight="${look.weight || 400}" text-anchor="${look.anchor || 'start'}">${row}</text>`).join('');
   const head = (x, text) => `<text x="${x}" y="58" fill="${ice}" font-size="14" font-weight="500" letter-spacing="2.2" text-anchor="middle">${text}</text>`;
-  const file = (y, a, b) => `<rect x="390" y="${y}" width="420" height="62" rx="4" fill="#0B0D11" stroke="${white}" stroke-opacity=".26" stroke-width="1.5"/>` +
-    `<text x="414" y="${y + 28}" fill="${white}" font-size="17" font-weight="600">${a}</text><text x="414" y="${y + 49}" fill="#9EA7B5" font-size="15">${b}</text>`;
-  const arrow = x => `<path d="M${x} 235h76M${x + 68} 228l9 7l-9 7" fill="none" stroke="${ice}" stroke-width="1.8"/>`;
-  const words = (x, y, rows, look) => rows.map((row, i) => `<text x="${x}" y="${y + i * (look.step || 22)}" fill="${look.fill}" font-size="${look.size}" font-weight="${look.weight || 400}" text-anchor="${look.anchor || 'start'}">${row}</text>`).join('');
+  const box = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#0B0D11" stroke="${white}" stroke-opacity=".26" stroke-width="1.5"/>`;
+  const file = (y, a, b) => box(286, y, 236, 62) + words(306, y + 28, [a], { fill: white, size: 17, weight: 600 }) + words(306, y + 49, [b], { size: 15 });
+  const place = (y, a, b) => box(924, y, 246, 40) + words(940, y + 25.5, [a], { fill: white, size: 15.5, weight: 600 }) + words(1154, y + 25, [b], { size: 14, anchor: 'end' });
+  const arrow = x => `<path d="M${x} 235h54M${x + 46} 228l9 7l-9 7" fill="none" stroke="${ice}" stroke-width="1.8"/>`;
   return `
     <svg width="1200" height="440" style="left:0;top:0">
-      ${head(160, '1. RECORD')}
-      <path d="${corners(40, 90, 240, 290, 26)}" fill="none" stroke="${white}" stroke-opacity=".6" stroke-width="2"/>
-      <circle cx="160" cy="190" r="40" fill="none" stroke="${white}" stroke-width="3"/><circle cx="160" cy="190" r="28" fill="${red}"/>
-      ${words(160, 276, ['One take'], { fill: white, size: 21, weight: 600, anchor: 'middle' })}
-      ${words(160, 304, ['Space to start,', 'Space to stop'], { fill: '#9EA7B5', size: 15.5, anchor: 'middle' })}
-      ${arrow(297)}
-      ${head(600, '2. SEPARATE FILES')}
-      ${file(90, 'Screen', 'Recording.mov · silent, no pointer')}
-      ${file(166, 'Face and voice', 'Recording.webcam.mov · in sync')}
-      ${file(242, 'Mouse and clicks', 'Recording.cursor.json · timed')}
-      ${file(318, 'Timing', 'Recording.webcam.json · how they line up')}
-      ${arrow(827)}
-      ${head(1040, '3. DIRECT')}
-      ${words(1018, 262, ['Full size,', 'shorts, or both'], { fill: white, size: 17, weight: 600 })}
-      ${words(1018, 318, ['You say what you', 'think. Claude', 'makes the cut.'], { fill: '#9EA7B5', size: 14.5, step: 20 })}
+      ${head(115, '1. RECORD')}
+      <path d="${corners(30, 90, 170, 290, 26)}" fill="none" stroke="${white}" stroke-opacity=".6" stroke-width="2"/>
+      <circle cx="115" cy="190" r="40" fill="none" stroke="${white}" stroke-width="3"/><circle cx="115" cy="190" r="28" fill="${red}"/>
+      ${words(115, 276, ['One take'], { fill: white, size: 21, weight: 600, anchor: 'middle' })}
+      ${words(115, 304, ['Space to start,', 'Space to stop'], { size: 15.5, anchor: 'middle' })}
+      ${arrow(216)}
+      ${head(404, '2. SEPARATE FILES')}
+      ${file(90, 'Screen', 'Silent, without pointer')}
+      ${file(166, 'Face and voice', 'Together, in sync')}
+      ${file(242, 'Mouse and clicks', 'With the time of each')}
+      ${file(318, 'Timing', 'How they line up')}
+      ${arrow(538)}
+      ${head(726, '3. DIRECT')}
+      ${words(712, 262, ['Full size,', 'shorts, or both'], { fill: white, size: 17, weight: 600 })}
+      ${words(712, 318, ['You say what you', 'think. Claude', 'makes the cut.'], { size: 14.5, step: 20 })}
+      ${arrow(853)}
+      ${head(1047, '4. READY TO POST')}
+      ${place(240, '1 YouTube', 'Title, text and tags')}
+      ${place(290, '2 Substack', 'Post or article')}
+      ${place(340, '3 X', 'Four posts')}
     </svg>
-    ${frame(fullSize, 920, 90, 240, 135)}${frame(short, 920, 239, 80, 141)}`;
+    ${frame(fullSize, 614, 90, 224, 126)}${frame(short, 614, 239, 80, 141)}${frame(thumbnail, 924, 90, 246, 138)}`;
 }
 
 /** The picture that a link shows. GitHub wants 1280 x 640, a web page 1200 x 630. */
@@ -118,7 +124,7 @@ const pages = {
     <div style="left:64px;top:74px">${mark(74)}</div>
     <h1 style="left:62px;top:176px;font-size:66px">${name}</h1>
     <p class="soft" style="left:64px;top:256px;width:540px;font-size:20px;line-height:1.42">Record your screen, face and voice once.<br>Say what you think. Claude makes the cut.</p>
-    <div class="facts" style="left:64px;top:342px">Full-size video<i></i>Shorts<i></i>Free for Mac</div>`],
+    <div class="facts" style="left:64px;top:342px">Full-size video<i></i>Shorts<i></i>Ready to post<i></i>Free for Mac</div>`],
 
   'docs/assets/wiki-header.png': [1280, 320, 2, `
     ${dial(1280, 320, 1080, 330, 250, 180, 360, [206, 246])}

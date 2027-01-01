@@ -61,10 +61,11 @@ So the app splits the work differently:
 - **You say what is wrong.** "The opening is slow." Claude works out which lines to lose.
 - **You decide.** Each cut tells you what changed. Going back to an older cut takes one click.
 - **It learns your taste.** Claude turns your notes into short rules and uses them for the next recordings. You see the rules and can remove them.
+- **It goes on after the video.** The thumbnail, the title and the posts are work too. You get those in one folder.
 - **The pieces stay separate.** Your face is never burned into the screen video, so any other editor can still use the files.
 
 <p align="center">
-  <img src="docs/assets/workflow.png" alt="Record once, direct the cut, get a full-size video and shorts" width="100%">
+  <img src="docs/assets/workflow.png" alt="Record once, direct the cut, and get a full-size video, shorts and everything to post them" width="100%">
 </p>
 
 ## Who it's for

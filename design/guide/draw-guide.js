@@ -40,9 +40,9 @@ const cuts = {
   start: ['app-record-2-ready', 1320, 0, 835, 470, 76],
   saved: ['app-record-4-saved', 1320, 12, 698, 470, 78],
   make: ['app-direct-03-what-to-make', 1320, 316, 284, 690, 380],
-  notes: ['app-direct-16-finished', 1320, 948, 449, 372, 268],
-  video: ['app-direct-05-notes', 1320, 1050, 33, 270, 47],
-  finished: ['app-direct-16-finished', 1320, 948, 121, 372, 118],
+  notes: ['app-direct-16-finished', 1320, 948, 491, 372, 266],
+  video: ['app-direct-05-notes', 1320, 1008, 33, 312, 47],
+  finished: ['app-direct-16-finished', 1320, 948, 121, 372, 157],
 };
 
 // MARK: The windows
@@ -135,7 +135,7 @@ const words = () => [
     ['Press Let Claude make the first cut', `Claude opens with the same line as before. Press <b>Return</b> there, and go back to ${name}. The cut comes in by itself.`],
     ['Watch it, and say what you think', 'Type it the way you would say it to a person. Then press <b>Make the next cut</b>, and press <b>Return</b> in Claude again. Do this until you like it.',
       piece('notes', [3.4, 81, 49, 15.5]), 'The notes, where you type what you think of the cut, with a ring around Make the next cut.'],
-    ['Press Make the video', 'It is at the top on the right. When the video is ready, press <b>Show in Finder</b>, and watch your first video.', piece('video', [37.5, 8, 60, 84]) + piece('finished', [3.4, 58, 41, 32]), 'The button Make the video, and the message that your video is ready, with a ring around Show in Finder.',
+    ['Press Make the video', 'It is at the top on the right. When the video is ready, press <b>Show in Finder</b>, and watch your first video.', piece('video', [46, 8, 50.5, 84]) + piece('finished', [50.8, 69, 32, 23]), 'The button Make the video, and the message that your video is ready, with a ring around Show in Finder.',
       'Would you like to post one? Get ready to post makes the thumbnails and all the texts that go with it.'],
   ] },
 ];

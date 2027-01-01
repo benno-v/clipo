@@ -16,6 +16,7 @@ Images used by the README and the wiki. The wiki gets a copy of this folder when
 | `projects-room.png` | 2240 wide | The Projects room with made-up projects. Wiki "Projects and files" |
 | `video-full-size.jpg` | 1920 × 1080 | One frame of a finished full-size video. In `how-it-works.png` and `workflow.png` |
 | `video-short.jpg` | 1080 × 1920 | One frame of a finished short. In the same two pictures |
+| `thumbnail.jpg` | 1280 × 720 | A finished thumbnail. In `workflow.png` |
 | `download-button.svg` | 300 × 56 | Download button, ready for when the hosted installer exists. See the `DOWNLOAD SLOT` comment in `README.md` |
 | `tvg-mark.svg` | 100 × 104 | The Vermeulen Group mark in the README "About" section |
 | `social-preview.png` | 1280 × 640 | Not shown on a page. Upload it under **Settings > General > Social preview** on GitHub |
@@ -37,7 +38,7 @@ The pictures of the app are made by a test, so they never show a real screen, pe
 CAPTURE_ONLY_STILLS=~/Desktop/stills swift test --filter PictureTests
 ```
 
-Then copy these from that folder to here, the first six 2240 pixels wide. Of the sixth, leave out the empty part at the bottom:
+Then copy these from that folder to here, the first six 2240 pixels wide. The sixth stops above **About Clipo**. Save them in the colours of the web (sRGB) and without a colour profile, because the test puts the profile of your own screen in them:
 
 | From | To |
 |---|---|
@@ -49,6 +50,7 @@ Then copy these from that folder to here, the first six 2240 pixels wide. Of the
 | `app-claude-2-connect.png` | `connect-claude.png` |
 | `frame-full-size.jpg` | `video-full-size.jpg` |
 | `frame-short.jpg` | `video-short.jpg` |
+| `thumbnail-bold.jpg` | `thumbnail.jpg`, 1280 wide |
 
 Then draw all the others, except the TVG mark. They take the name of the app from `scripts/Info.plist`, so do this after a change of name too:
 
