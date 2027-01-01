@@ -139,7 +139,7 @@ Next to a button, say "macOS 14 Sonoma or later, with an Apple chip or an Intel 
 2. On GitHub, open [Releases](https://github.com/benno-v/clipo/releases), then **Draft a new release**.
 3. Tag: `v` and the version, such as `v2.5`. Title: `Clipo 2.5`.
 4. Drag in the four files from step 1.
-5. In the notes, say what is new and what people need: **macOS 14 Sonoma or later, with an Apple chip or an Intel chip**. Paste the two SHA-256 numbers.
+5. In the notes, say what is new and what people need: **macOS 14 Sonoma or later, with an Apple chip or an Intel chip**. Paste the two SHA-256 numbers. Did the add-on for Claude change? Say that people have to add it again, in **Settings**. Clipo tells them too.
 6. Click **Publish release**. This makes the files public.
 7. Change the address of the button in the README and on the website. The version is in it twice: `https://github.com/benno-v/clipo/releases/download/v2.5/Clipo-2.5.dmg`. The older address keeps working.
 

@@ -13,6 +13,7 @@
 - [Projects and files](Projects-and-Files.md)
 - [Recording a YouTube tutorial](Recording-a-YouTube-Tutorial.md)
 - [Directing a recording](Directing-a-Recording.md)
+- [Getting ready to post](Getting-Ready-to-Post.md)
 - [Using another editor](Editing-Your-Recordings.md)
 - [Recording files](Recording-Files.md)
 

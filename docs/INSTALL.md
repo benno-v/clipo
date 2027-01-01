@@ -59,7 +59,7 @@ You say what you think. Claude makes the cuts.
 19. **Press Direct this recording, then A short.** Your Mac writes down what you said, and your voice stays on it. With an Intel chip that takes about as long as the recording. Did you skip the part about your voice? Then Clipo asks for it now, and says what to do.
 20. **Press Let Claude make the first cut.** Claude opens with the same line as before. Press **Return** there, and go back to Clipo. The cut comes in by itself.
 21. **Watch it, and say what you think.** Type it the way you would say it to a person. Then press **Make the next cut**, and press **Return** in Claude again. Do this until you like it.
-22. **Press Make the video.** It is at the top on the right. When the video is ready, press **Show in Finder**, and watch your first video.
+22. **Press Make the video.** It is at the top on the right. When the video is ready, press **Show in Finder**, and watch your first video. Would you like to post one? **Get ready to post** makes the thumbnails and all the texts that go with it. [This is how it works](wiki/Getting-Ready-to-Post.md).
 
 ## If something goes differently
 
@@ -83,7 +83,7 @@ More problems and answers are in [Troubleshooting](wiki/Troubleshooting.md).
 - It records your screen, your camera and your microphone into separate files. Each project is one folder in **Movies > Clipo**, or in another folder that you choose. Only your Mac account can open them.
 - It never throws anything away without asking. What you throw away goes to the Bin.
 - It has no internet access of its own.
-- When you ask for a cut, for pictures or for shorts, your words go to your own Claude account, the way you connected it: what you said, how long each line is, whether you clicked or moved the pointer, what you wrote about your own clips, how long they are and whether they have sound, the current cut, your notes and your taste rules. The video, the sound, the pictures and your clips stay on your Mac. If you never ask, nothing is sent.
+- When you ask for a cut, for pictures, for shorts or for the texts of a post, your words go to your own Claude account, the way you connected it: what you said, how long each line is, whether you clicked or moved the pointer, what you wrote about your own clips, how long they are and whether they have sound, the current cut, your notes and your taste rules. For a post it is also the texts that you have by then, and what you wrote about the way you write. The video, the sound, the pictures, your links and your clips stay on your Mac. If you never ask, nothing is sent.
 - It runs in Apple's App Sandbox, so it can only reach your Movies folder, the camera, the microphone, the screen and what you pick yourself. That is a folder for your projects, or a clip or a song. The app copies a clip or a song and leaves the original as it is.
 
 ## Checking the file (optional)
@@ -103,6 +103,7 @@ Clipo has no internet access, so it can't tell you that there is a newer one. Yo
 1. Quit Clipo with **Command and Q**.
 2. Open the new file, and drag Clipo onto **Applications** again. Finder asks if it may replace the old one. Press **Replace**.
 3. Do steps 4 to 6 once more, because Apple hasn't checked this version either. Does macOS say that Clipo differs from previously opened versions? That is right, so open it.
+4. Does **Settings** say that Claude still uses the add-on of an earlier Clipo? Press **Open it in Claude**, and then **Install** in Claude, or **Update** if it says that. That is how it goes when you come from version 2.4 or earlier.
 
 Your permissions, your projects, your settings and the connection to Claude stay. Does Clipo ask to see your screen again, while it is on in the list? Then look at [If something goes differently](#if-something-goes-differently).
 

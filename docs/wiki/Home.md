@@ -6,7 +6,7 @@ Clipo is a free Mac app for people who make tutorials and would rather direct th
 
 - **Projects** keeps everything for a video in one folder, and helps you clear out.
 - **Record** captures your screen, your face, your voice and your mouse as **separate files**.
-- **Direct** turns a recording into finished videos. You say what you think of a cut and Claude makes the next one.
+- **Direct** turns a recording into finished videos. You say what you think of a cut and Claude makes the next one. It also gets a video ready to post, with the thumbnails and all the texts.
 
 You can make a full-size video for YouTube, shorts, or both from one take. Nothing is baked into the recording, so you can always make another one later.
 
@@ -19,6 +19,7 @@ You can make a full-size video for YouTube, shorts, or both from one take. Nothi
 | Find, move or throw away files | [Projects and files](Projects-and-Files.md) |
 | Plan and record a full tutorial | [Recording a YouTube tutorial](Recording-a-YouTube-Tutorial.md) |
 | Connect your Claude and direct a cut | [Directing a recording](Directing-a-Recording.md) |
+| Get the thumbnails and the texts for a video | [Getting ready to post](Getting-Ready-to-Post.md) |
 | Use the files in another editor | [Editing your recordings](Editing-Your-Recordings.md) |
 | Understand each file | [Recording files](Recording-Files.md) |
 | Fix a permission prompt | [Permissions](Permissions.md) |
@@ -34,6 +35,7 @@ You can make a full-size video for YouTube, shorts, or both from one take. Nothi
 1. **Record.** Press the space bar to start and stop.
 2. **Direct.** Say what you think. Claude makes the next cut.
 3. **Make the video.** You get a finished MP4 with captions, in the same project.
+4. **Get it ready to post.** One folder with the thumbnails and the texts for YouTube, Substack and X.
 
 ## Principles
 

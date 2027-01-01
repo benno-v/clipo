@@ -32,6 +32,14 @@ Yes. Recording works without it. The app also shows a rough cut without the long
 
 Yes. Pick **A full-size video** when you open a recording. You fill the picture while you talk, and the screen takes over when you show something. You can cut shorts from it afterwards, or make only a short.
 
+## Does it post my video for me?
+
+No, because it can't reach the internet. It gets everything ready: the thumbnails, the title, the description, the tags, the posts and articles if you want them. You copy and drag those to YouTube, Substack and X yourself. [Getting ready to post](Getting-Ready-to-Post.md) shows how.
+
+## Do the texts sound like me?
+
+Claude goes by what you say in the video. For more of your own voice, paste your rules for writing, or a piece that you wrote yourself, under **Your way** and **How you write**. Say what you think of a text, and Claude changes it. Do read everything before you post it.
+
 ## Can I add my own clips and music?
 
 Yes. Drop a video or a song on the window. The app makes its own copy and never changes the original. Three pieces of music come with the app. They were made for it, so nobody can claim them.
@@ -66,7 +74,7 @@ No. The app never watches the keyboard.
 
 ## Does it send anything to the internet?
 
-The app itself has no internet access, and macOS enforces that. When you ask for a cut, the words you said go to your own Claude account, through the Claude app or by copy and paste. The video, the sound and the pictures never leave your Mac. The full list is in [Privacy and security](Privacy-and-Security.md).
+The app itself has no internet access, and macOS enforces that. When you ask for a cut or for texts, the words you said go to your own Claude account, through the Claude app or by copy and paste. The video, the sound and the pictures never leave your Mac. The full list is in [Privacy and security](Privacy-and-Security.md).
 
 ## How do I see if my Claude is connected?
 

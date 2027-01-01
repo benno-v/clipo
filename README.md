@@ -36,7 +36,7 @@
 
 Clipo has three rooms.
 
-**Projects** keeps everything for a video together. You give a project a name and the app makes its folders: recordings, full-size videos, shorts, clips and music. It shows what takes up room and helps you clear out.
+**Projects** keeps everything for a video together. You give a project a name and the app makes its folders: recordings, full-size videos, shorts, what you need to post them, clips and music. It shows what takes up room and helps you clear out.
 
 **Record** captures your screen, your webcam, your microphone and your mouse at the same time. Each one is saved as its **own file**, timed so they line up later.
 
@@ -45,6 +45,8 @@ Clipo has three rooms.
 The gear next to them opens **Settings**. That is where you connect your own Claude, check that it works and change it.
 
 Make a full-size video for YouTube, an upright short, or shorts cut from the full-size one. Your recording is never changed. Every cut is kept, and a finished video is always a new file.
+
+Then one button gets it **ready to post** on YouTube, Substack and X: the thumbnails, the title, the description, the tags, the posts and, when you want them, articles. All of it is in one folder for each video. You post it yourself.
 
 <p align="center">
   <img src="docs/assets/directing-room.png" alt="The Directing room: the cut in the middle, what you say underneath, and notes for Claude on the right" width="100%">
@@ -68,7 +70,7 @@ So the app splits the work differently:
 ## Who it's for
 
 - **Tutorial makers** who want a finished video without learning an editor.
-- **YouTubers** who want to talk through a topic once, then publish the full video and the shorts.
+- **YouTubers** who want to talk through a topic once, then publish the full video, the shorts and the posts that go with them.
 - **Educators and trainers** who want their face and screen as separate layers.
 - **Privacy-conscious people** who want the video itself to stay on their own Mac.
 
@@ -80,7 +82,7 @@ It is not a fit if you want a timeline with every clip under your own hands. The
 
 | | |
 |---|---|
-| **One folder for each project** | The app makes `Recordings`, `Full size`, `Shorts`, `Clips` and `Music` in it, and puts everything in its place. |
+| **One folder for each project** | The app makes `Recordings`, `Full size`, `Shorts`, `Ready to post`, `Clips` and `Music` in it, and puts everything in its place. |
 | **Any folder you like** | Projects go in Movies until you choose another folder. It can be on another drive, and your projects can come along. |
 | **See what takes up room** | Every project, recording and video shows its size. You also see how much room is left on the drive. |
 | **Clear out in two clicks** | Throw away a recording, a video or a whole project, or keep only the finished videos. It all goes to the Bin first. |
@@ -113,11 +115,28 @@ It is not a fit if you want a timeline with every clip under your own hands. The
 | **Animated titles** | Three styles: thin lines, big words, or small and calm. |
 | **Captions in your font** | Any font on your Mac, in three looks, with your own size and colour. |
 | **Music and soft sounds** | Three pieces come with the app, or add a song of your own. It goes down by itself while you talk. |
-| **YouTube chapters** | A full-size video gets chapters. One click copies them for the description. |
+| **YouTube chapters** | A full-size video gets chapters. They go in the description by themselves, or you copy them with one click. |
 | **Nothing gets lost** | Every cut is kept. Anything left out can be put back with one click. |
 
 <p align="center">
   <img src="docs/assets/directing-room-short.png" alt="A short in the Directing room: the demo on top, the person who explains it underneath" width="100%">
+</p>
+
+### Ready to post
+
+| | |
+|---|---|
+| **One button, one folder** | The video, the thumbnails and the texts land in one folder for each video, sorted by YouTube, Substack and X. |
+| **Thumbnails** | In the size that each place asks for, and in three looks. Your Mac finds good moments of you and your screen, and cuts you out of the room behind you. |
+| **All the texts** | Title, description with chapters, and tags for YouTube. A post for Substack. One post on X with the video and three for the days after. |
+| **Articles, if you want them** | One for Substack and a shorter one for X, from what you say and show in the video. |
+| **In your words** | Paste your own rules for writing, or something that you wrote yourself. Say what you think of a text, and Claude changes it. |
+| **Easy to post** | Short steps for each place, a **Copy** button for every text, and pictures that you drag out of the window. The documents open in Word, Pages and Google Docs. |
+| **It doesn't make things up** | When Claude needs something that only you know, it leaves a gap for you to fill in. |
+| **Your links in the right place** | Paste the link of your video once, and it goes in all the other texts. |
+
+<p align="center">
+  <img src="docs/assets/ready-to-post.png" alt="Everything for one video, ready to post: the thumbnail in the middle, what is in the folder on the right" width="100%">
 </p>
 
 ## Install
@@ -173,6 +192,7 @@ Recording works without Claude. Directing uses **your own Claude**, and you conn
 6. Press **Let Claude make the first cut**.
 7. Watch it, type what you think, and press **Make the next cut**. Repeat until you like it.
 8. Press **Make the video**.
+9. Press **Get ready to post** for the thumbnails and the texts that go with it.
 
 Everything is in **Movies > Clipo**, in a folder with the name of your project.
 
@@ -189,6 +209,8 @@ Movies/Clipo/
       Recording 2026-12-29 at 15.04.05/   one folder for each recording
     Full size/                            finished videos, 16:9
     Shorts/                               finished shorts, 9:16
+    Ready to post/
+      Connect Claude to your files/       one folder for each video that you post
     Clips/                                the app's own copies of your videos
     Music/                                the app's own copies of your songs
 ```
@@ -211,15 +233,17 @@ A recording is a small set of files with the same name.
 
 A finished video is called after your project, or after the name that you gave it, such as `How to connect your files, cut 2.mp4`.
 
+What you need to post it is under **Ready to post**: thumbnails as `.jpg` and texts as `.docx`, in the folders `1 YouTube`, `2 Substack` and `3 X`. [Getting ready to post](docs/wiki/Getting-Ready-to-Post.md) shows all of it.
+
 Which files appear depends on whether the webcam and microphone are on, and on what you make in **Direct**. The full format and the exact sync rules are in [Recording files](docs/RECORDING-FILES.md).
 
 ## Privacy and security
 
 Clipo was built security first. Your recordings are personal, so the app treats them that way.
 
-**What goes to Claude.** Only when you ask for a cut, for pictures or for shorts: the words you said, how long each line is, whether you clicked or moved the pointer during it, the current cut, your notes and your taste rules. Of your own clips, it is what you wrote about them, how long they are and whether they have sound. They go to your own Claude account, as a normal chat that you can read back there.
+**What goes to Claude.** Only when you ask for a cut, for pictures, for shorts or for texts: the words you said, how long each line is, whether you clicked or moved the pointer during it, the current cut, your notes and your taste rules. Of your own clips, it is what you wrote about them, how long they are and whether they have sound. When you get a video ready to post, it is also the texts that you have by then, and what you wrote about the way you write. They go to your own Claude account, as a normal chat that you can read back there.
 
-**What never goes anywhere.** The video, the sound, any picture of your screen or face, your clips and songs, file names and where you clicked.
+**What never goes anywhere.** The video, the sound, any picture of your screen or face, the thumbnails, your clips and songs, your links, file names and where you clicked.
 
 - **No internet access of its own.** The app cannot make a network connection. Your words only travel through your own Claude: with a small add-on for the Claude app, or by copy and paste.
 - **The add-on does two things.** It reads the question that Clipo is waiting with, and hands in Claude's answer. It uses one small folder of its own, and [you can read its code](claude-extension/server.js).
@@ -246,6 +270,7 @@ Read more in [Privacy and security](docs/wiki/Privacy-and-Security.md). To repor
 | [Projects and files](docs/wiki/Projects-and-Files.md) | Where everything is, another folder, moving, and clearing out |
 | [Recording a YouTube tutorial](docs/wiki/Recording-a-YouTube-Tutorial.md) | A full session, from setup to Shorts |
 | [Directing a recording](docs/wiki/Directing-a-Recording.md) | Connecting your Claude, giving notes, clips, style, music and making the video |
+| [Getting ready to post](docs/wiki/Getting-Ready-to-Post.md) | Thumbnails, texts and articles for YouTube, Substack and X |
 | [Editing your recordings](docs/wiki/Editing-Your-Recordings.md) | Using the files in another editor |
 | [Recording files](docs/RECORDING-FILES.md) | The exact file formats and sync rules |
 | [Permissions](docs/wiki/Permissions.md) | Screen Recording, Camera, Microphone and Speech Recognition |

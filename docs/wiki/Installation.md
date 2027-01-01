@@ -119,6 +119,8 @@ To disconnect it, run `./scripts/connect-claude.sh --remove`.
 
 **With the installer.** Quit Clipo, open [the newest `.dmg`](https://github.com/benno-v/clipo/releases/latest) and drag Clipo onto **Applications** again. Press **Replace**. macOS makes you allow it once more, and your permissions stay. [Getting a newer version](https://github.com/benno-v/clipo/blob/main/docs/INSTALL.md#getting-a-newer-version) has the steps.
 
+**The add-on in Claude.** Sometimes a newer Clipo comes with a newer add-on, as in version 2.5. Clipo sees that and says so in **Settings**. Press **Open it in Claude** there, and then **Install** in Claude, or **Update** if it says that.
+
 **From source.** Quit Clipo first. Then run:
 
 ```sh
