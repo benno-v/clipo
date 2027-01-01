@@ -322,7 +322,10 @@ final class PostModelTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(look("bold")[.font] as? NSFont).fontDescriptor.symbolicTraits.contains(.bold))
         XCTAssertFalse(try XCTUnwrap(look("Some")[.font] as? NSFont).fontDescriptor.symbolicTraits.contains(.bold))
         XCTAssertGreaterThan(try XCTUnwrap(look("Step 1")[.font] as? NSFont).pointSize, try XCTUnwrap(look("Some")[.font] as? NSFont).pointSize)
-        let link = try look("a link")[.link]
-        XCTAssertEqual((link as? URL)?.absoluteString ?? link as? String, "https://example.com/a")
+        XCTAssertTrue(try XCTUnwrap(look("Step 1")[.font] as? NSFont).fontDescriptor.symbolicTraits.contains(.bold))
+        // macOS itself forgets where a link goes, so that is looked up in the file.
+        let inside = String(decoding: file.data, as: UTF8.self)
+        XCTAssertTrue(inside.contains("<w:hyperlink r:id=\"link1\">"))
+        XCTAssertTrue(inside.contains("Id=\"link1\" Type=\"\(Links.Word.office)/hyperlink\" Target=\"https://example.com/a\" TargetMode=\"External\""))
     }
 }

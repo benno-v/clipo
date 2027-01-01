@@ -138,8 +138,7 @@ final class PictureTests: XCTestCase {
     /// Mac can't cut anybody out.
     func testThumbnails() throws {
         let whole = try image(FakeScreen(), size: MadeUp.screen, scale: 2), photo = try image(photo("presenter"), size: MadeUp.face)
-        let part = GoodFrames.part(of: CGSize(width: whole.width, height: whole.height), around: MadeUp.button, across: MadeUp.screen.width)
-        let screen = try XCTUnwrap(whole.cropping(to: part)), face = try XCTUnwrap(GoodFrames.you(in: photo, mirror: true))
+        let screen = GoodFrames.close(whole, near: MadeUp.button, points: MadeUp.screen.width).image, face = try XCTUnwrap(GoodFrames.you(in: photo, mirror: true))
         var card = face
         card.person = nil
         print("The head in \(photo.width) x \(photo.height): \(face.head), cut out: \(face.person != nil)")

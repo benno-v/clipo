@@ -96,16 +96,4 @@ final class ThumbnailTests: XCTestCase {
         XCTAssertEqual(GoodFrames.best((0..<100).map { (Double($0) * 3, 1) }).count, GoodFrames.most)
         XCTAssertEqual(GoodFrames.best([]), [])
     }
-
-    func testThePartOfYourScreen() {
-        let screen = CGSize(width: 3024, height: 1964)
-        for spot in [CGPoint(x: 0, y: 0), CGPoint(x: 1, y: 1), CGPoint(x: 0.5, y: 0.5), CGPoint(x: 0.82, y: 0.34)] {
-            let part = GoodFrames.part(of: screen, around: spot, across: 1512)
-            XCTAssertEqual(part.width / part.height, 1.6, accuracy: 0.001)
-            XCTAssertTrue(CGRect(origin: .zero, size: screen).insetBy(dx: -0.01, dy: -0.01).contains(part), "\(part)")
-            XCTAssertEqual(part.width, 1640, accuracy: 1, "820 points, which is big enough to read")
-        }
-        let tall = GoodFrames.part(of: CGSize(width: 1000, height: 400), around: nil, across: 0)
-        XCTAssertLessThanOrEqual(tall.height, 400)
-    }
 }

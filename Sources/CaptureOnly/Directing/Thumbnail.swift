@@ -88,10 +88,14 @@ enum Thumbnail {
 
     // MARK: - Pieces
 
-    /// The shape of somebody who was cut out, in one colour and that many pixels wider on every side.
+    /// The shape of somebody who was cut out, in one colour and that many pixels wider on every side. Single hairs don't
+    /// count, because an edge around those looks like dust.
     static func outline(of person: CGImage, wider: Double, _ colour: CGColor) -> (image: CGImage, extra: Double)? {
         let extra = wider.rounded(.up) + 2, shape = CIImage(cgImage: person), area = shape.extent.insetBy(dx: -extra, dy: -extra)
-        let grown = shape.applyingFilter("CIMorphologyMaximum", parameters: [kCIInputRadiusKey: wider])
+        let calm = shape.clampedToExtent().applyingGaussianBlur(sigma: wider * 0.6)
+            .applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: 5), "inputBiasVector": CIVector(x: 0, y: 0, z: 0, w: -2)])
+            .applyingFilter("CIColorClamp")
+        let grown = calm.applyingFilter("CIMorphologyMaximum", parameters: [kCIInputRadiusKey: wider])
         let filled = CIImage(color: CIColor(cgColor: colour)).cropped(to: area)
             .applyingFilter("CISourceInCompositing", parameters: [kCIInputBackgroundImageKey: grown])
         return bench.flat(filled, area).map { ($0, extra) }
@@ -104,10 +108,10 @@ enum Thumbnail {
         return bench.flat(small.clampedToExtent().applyingGaussianBlur(sigma: 9).cropped(to: small.extent.insetBy(dx: 1, dy: 1)), space: image.colorSpace)
     }
 
-    /// The middle of a picture, in another shape.
-    static func middle(of image: CGImage, across shape: Double) -> CGImage {
+    /// A picture in another shape: what is in the middle of it, or from 0, what it starts with at the top left.
+    static func part(of image: CGImage, across shape: Double, from start: Double = 0.5) -> CGImage {
         let w = Double(image.width), h = Double(image.height), wide = min(w, h * shape), high = min(h, w / shape)
-        return image.cropping(to: CGRect(x: (w - wide) / 2, y: (h - high) / 2, width: wide, height: high)) ?? image
+        return image.cropping(to: CGRect(x: (w - wide) * start, y: (h - high) * start, width: wide, height: high)) ?? image
     }
 }
 
@@ -127,6 +131,8 @@ private struct ThumbnailPainter {
     /// So wide that the words get two lines at most.
     private var isBanner: Bool { w / h > 2 }
     private static let pure = Ink.colour(1, 1, 1)
+    /// How high your head is. In a picture that is less wide there is less room for it next to the words.
+    private func head(tall: Double, banner: Double, usual: Double) -> Double { h * (isTall ? tall : isBanner ? banner : usual * min(1, w / h / 1.6)) }
 
     func draw(_ design: Post.Picture.Design) {
         switch design {
@@ -140,7 +146,7 @@ private struct ThumbnailPainter {
 
     /// Big words on your colour, with you next to them.
     private func bold() {
-        let head = (isTall ? 0.27 : isBanner ? 0.62 : 0.55) * h, top = (isTall ? 0.47 : isBanner ? 0.09 : 0.1) * h
+        let head = head(tall: 0.27, banner: 0.62, usual: 0.55), top = isTall ? h * 0.47 : isBanner ? h * 0.09 : h * 0.65 - head
         let middle = CGPoint(x: (isTall ? 0.5 : isBanner ? 0.78 : 0.755) * w, y: top + head * 0.6)
         pen.fill(all, accent)
         pen.glow(Self.pure.at(0.75), at: middle, radius: side * 0.85, in: all)
@@ -148,42 +154,50 @@ private struct ThumbnailPainter {
         if let face = parts.face {
             draw(face, at: middle.x, top: top, head: head, edge: side * 0.009, Self.pure)
         } else if isTall {
-            screen(at(0.07, 0.47), at(1.04, 0.44), at(0.1, 0.82), Self.pure)
+            screen(at(0.07, 0.47), at(1.04, 0.44), at(0.1, 0.92), Self.pure)
         } else if isBanner {
             screen(at(0.56, 0.12), at(1.03, 0.05), at(0.585, 0.95), Self.pure)
         } else {
             screen(at(0.53, 0.2), at(1.06, 0.13), at(0.555, 0.82), Self.pure)
         }
-        let box = isTall ? area(0.07, 0.1, 0.86, 0.33) : area(0.05, 0.1, isBanner ? 0.52 : 0.47, 0.8)
+        let box = isTall ? area(0.07, 0.1, 0.86, 0.33) : area(0.05, 0.1, (isBanner ? 0.52 : 0.47) - (parts.face == nil ? 0.04 : 0), 0.8)
         write(words.uppercased(), in: box, most: h * (isTall ? 0.16 : isBanner ? 0.42 : 0.34), step: 0.98, spaced: -0.025) { _ in Ink.void }
     }
 
     /// Your screen in a window, you in front of it, and the words on tape.
     private func window() {
         backdrop(parts.screen ?? parts.face?.photo, dark: 0.68)
-        let head = (isTall ? 0.24 : isBanner ? 0.58 : 0.5) * h, top = (isTall ? 0.56 : isBanner ? 0.14 : 0.18) * h
+        let head = head(tall: 0.24, banner: 0.58, usual: 0.5), top = isTall ? h * 0.56 : isBanner ? h * 0.14 : h * 0.68 - head
         let middle = CGPoint(x: (isTall ? 0.64 : isBanner ? 0.83 : 0.79) * w, y: top + head * 0.5)
         pen.glow(accent.at(0.55), at: middle, radius: side * 0.75, in: all)
-        if isTall {
-            screen(at(0.07, 0.3), at(1.02, 0.27), at(0.1, 0.62), accent)
+        if let face = parts.face {
+            if isTall {
+                screen(at(0.07, 0.3), at(1.02, 0.27), at(0.1, 0.62), accent)
+            } else if isBanner {
+                screen(at(0.05, 0.1), at(0.6, 0.03), at(0.075, 0.98), accent)
+            } else {
+                screen(at(0.045, 0.075), at(0.66, 0.02), at(0.075, 0.8), accent)
+            }
+            draw(face, at: middle.x, top: top, head: head, edge: side * 0.007, accent)
+        } else if isTall {
+            // Without you there is room for more of your screen.
+            screen(at(0.07, 0.3), at(1.02, 0.27), at(0.1, 0.88), accent)
         } else if isBanner {
-            screen(at(0.05, 0.1), at(0.6, 0.03), at(0.075, 0.98), accent)
-        } else if parts.face != nil {
-            screen(at(0.045, 0.075), at(0.66, 0.02), at(0.075, 0.8), accent)
+            screen(at(0.36, 0.08), at(0.94, 0.01), at(0.385, 1), accent)
         } else {
-            // There is room for more of it without you.
             screen(at(0.17, 0.09), at(0.95, 0.04), at(0.195, 0.93), accent)
         }
-        if let face = parts.face { draw(face, at: middle.x, top: top, head: head, edge: side * 0.007, accent) }
         tape()
     }
 
     /// One picture from the camera, dark where the words are.
     private func photo() {
         backdrop(parts.face?.photo ?? parts.screen, dark: 0.2)
+        // Where it starts to get lighter, and where all of it can be seen.
+        var dark = isTall ? (0.3, 0.64) : (0.18, 0.68)
         if let face = parts.face {
-            let spot = place(face, at: (isTall ? 0.5 : isBanner ? 0.76 : 0.735) * w, top: (isTall ? 0.5 : isBanner ? 0.06 : 0.09) * h,
-                             head: (isTall ? 0.27 : isBanner ? 0.72 : 0.58) * h)
+            let head = head(tall: 0.27, banner: 0.72, usual: 0.58)
+            let spot = place(face, at: (isTall ? 0.5 : isBanner ? 0.76 : 0.735) * w, top: isTall ? h * 0.5 : isBanner ? h * 0.06 : h * 0.67 - head, head: head)
             pen.ctx.saveGState()
             pen.ctx.beginTransparencyLayer(auxiliaryInfo: nil)
             pen.put(face.photo, in: spot)
@@ -191,15 +205,14 @@ private struct ThumbnailPainter {
             pen.ctx.endTransparencyLayer()
             pen.ctx.restoreGState()
         } else if let screen = parts.screen {
-            pen.put(Thumbnail.middle(of: screen, across: w / h), in: all)
+            // Most screens are light, and then nobody can read white words on it. So it starts next to them.
+            let spot = isTall ? area(0, 0.44, 1, 0.56) : area(0.5, 0, 0.5, 1)
+            pen.put(Thumbnail.part(of: screen, across: spot.width / spot.height, from: 0), in: spot)
+            dark = isTall ? (0.44, 0.6) : (0.5, 0.66)
         }
-        if isTall {
-            pen.shade(Ink.void.at(0.95), from: at(0, 0.3), to: at(0, 0.64), in: all)
-        } else {
-            pen.shade(Ink.void.at(0.95), from: at(0.18, 0), to: at(0.68, 0), in: all)
-        }
+        pen.shade(Ink.void.at(0.95), from: isTall ? at(0, dark.0) : at(dark.0, 0), to: isTall ? at(0, dark.1) : at(dark.1, 0), in: all)
         let box = isTall ? area(0.08, 0.1, 0.84, 0.34) : area(0.055, 0.12, isBanner ? 0.48 : 0.45, 0.76)
-        let (top, size) = write(words, in: box, most: h * (isTall ? 0.14 : isBanner ? 0.36 : 0.27), step: 1.02, spaced: -0.03) { $0 ? accent : Ink.white }
+        let (top, size) = write(words, in: box, most: h * (isTall ? 0.14 : isBanner ? 0.36 : 0.27), step: 1.02, spaced: -0.012) { $0 ? accent : Ink.white }
         if !words.isEmpty { pen.fill(CGRect(x: box.minX + size * 0.03, y: top - size * 0.14, width: size * 0.9, height: size * 0.075), accent) }
     }
 
@@ -228,8 +241,11 @@ private struct ThumbnailPainter {
         pen.ctx.beginTransparencyLayer(auxiliaryInfo: nil)
         if let outline = Thumbnail.outline(of: person, wider: edge / scale, colour) {
             pen.put(outline.image, in: spot.insetBy(dx: -outline.extra * scale, dy: -outline.extra * scale))
+            // You only show inside that edge, so no loose hair sticks out of it.
+            pen.ctx.setBlendMode(.sourceAtop)
         }
         pen.put(person, in: spot)
+        pen.ctx.setBlendMode(.normal)
         // Where the photo ends you would be cut off straight.
         fade(spot, by: 0.08, top: false)
         pen.ctx.endTransparencyLayer()
@@ -275,7 +291,7 @@ private struct ThumbnailPainter {
     /// The same picture over everything, dark and out of focus.
     private func backdrop(_ image: CGImage?, dark: Double) {
         pen.fill(all, Ink.void)
-        if let image, let soft = Thumbnail.soft(Thumbnail.middle(of: image, across: w / h)) { pen.put(soft, in: all) }
+        if let image, let soft = Thumbnail.soft(Thumbnail.part(of: image, across: w / h)) { pen.put(soft, in: all) }
         pen.fill(all, Ink.void.at(dark))
     }
 
@@ -288,7 +304,7 @@ private struct ThumbnailPainter {
         pen.ctx.concatenate(CGAffineTransform(a: (right.x - corner.x) / across, b: (right.y - corner.y) / across, c: (below.x - corner.x) / down,
                                               d: (below.y - corner.y) / down, tx: corner.x, ty: corner.y))
         pen.lifted(side * 0.08) { pen.fill(flat, radius: round, Ink.black) }
-        pen.inside(flat, radius: round) { pen.put(Thumbnail.middle(of: screen, across: across / down), in: flat) }
+        pen.inside(flat, radius: round) { pen.put(Thumbnail.part(of: screen, across: across / down, from: 0), in: flat) }
         pen.outline(flat, radius: round, edge, width: side * 0.007)
         pen.ctx.restoreGState()
     }
@@ -317,10 +333,13 @@ private struct ThumbnailPainter {
                            height: h * 0.5, step: step, font: font)
         let font = font(size), rows = Pen.wrap(text, font, spaced: spaced * size, width: w * (isTall ? 0.82 : isBanner ? 0.48 : 0.54))
         let x = w * (isTall ? 0.07 : 0.045), top = isTall ? h * 0.1 : h * 0.93 - Double(rows.count) * size * step
-        for (i, row) in rows.enumerated() {
-            let y = top + Double(i) * size * step, line = Pen.line(row, font, Ink.void, spaced: spaced * size)
-            pen.fill(CGRect(x: x, y: y, width: Pen.width(line) + size * 0.5, height: size * step + 1), i == rows.count - 1 ? accent : Self.pure)
-            pen.draw(line, x: x + size * 0.25, baseline: y + size * step / 2 + font.capHeight / 2)
+        let lines = rows.map { Pen.line($0, font, Ink.void, spaced: spaced * size) }
+        let strips = lines.enumerated().map { i, line in CGRect(x: x, y: top + Double(i) * size * step, width: Pen.width(line) + size * 0.5, height: size * step + 1) }
+        // Your screen is often as white as the first strip, so their shadow keeps them apart.
+        for strip in strips { pen.lifted(size * 0.35) { pen.fill(strip, Ink.void) } }
+        for (i, strip) in strips.enumerated() {
+            pen.fill(strip, i == strips.count - 1 ? accent : Self.pure)
+            pen.draw(lines[i], x: x + size * 0.25, baseline: strip.minY + size * step / 2 + font.capHeight / 2)
         }
     }
 }

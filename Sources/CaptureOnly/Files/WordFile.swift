@@ -9,6 +9,21 @@ struct WordFile {
     enum Style: String, CaseIterable {
         case title = "Title", subtitle = "Subtitle", big = "Heading1", middle = "Heading2", small = "Heading3"
         case words = "Normal", list = "ListParagraph", quote = "Quote", code = "Code", hint = "Hint"
+
+        /// In half points, the way Word counts.
+        var size: Int {
+            switch self {
+            case .title: 44
+            case .big: 32
+            case .middle: 28
+            case .subtitle: 26
+            case .small: 24
+            case .words, .list, .quote: 22
+            case .code, .hint: 19
+            }
+        }
+
+        var isBold: Bool { [.title, .big, .middle, .small].contains(self) }
     }
 
     private var body = ""
@@ -52,8 +67,10 @@ struct WordFile {
         var look = ""
         if run.link != nil { look += "<w:rStyle w:val=\"Hyperlink\"/>" }
         if run.isCode { look += "<w:rFonts w:ascii=\"Courier New\" w:hAnsi=\"Courier New\" w:cs=\"Courier New\"/>" }
-        if run.isBold { look += "<w:b/>" }
+        // TextEdit doesn't look at the styles, so a heading also says by itself that it is big and bold.
+        if run.isBold || style.isBold { look += "<w:b/>" }
         if run.isItalic { look += "<w:i/>" }
+        if style.size != Style.words.size { look += "<w:sz w:val=\"\(style.size)\"/>" }
         // What you still have to fill in stands out.
         if run.isGap, style != .code { look += "<w:highlight w:val=\"yellow\"/>" }
         let lines = run.text.components(separatedBy: "\n").map { "<w:t xml:space=\"preserve\">\(Self.clean($0))</w:t>" }.joined(separator: "<w:br/>")
@@ -102,27 +119,26 @@ struct WordFile {
     }
 
     private static let styles: String = {
-        /// Sizes are in half points, and distances in twentieths of a point.
-        func style(_ id: Style, _ name: String, size: Int, before: Int = 0, after: Int, isBold: Bool = false, colour: String = "1A1A1F",
-                   font: String = "", frame: String = "", indent: String = "") -> String {
+        /// Distances are in twentieths of a point.
+        func style(_ id: Style, _ name: String, before: Int = 0, after: Int, colour: String = "1A1A1F", font: String = "", frame: String = "", indent: String = "") -> String {
             let kind = id == .words ? "w:default=\"1\" " : "", base = id == .words ? "" : "<w:basedOn w:val=\"Normal\"/>"
             return "<w:style w:type=\"paragraph\" \(kind)w:styleId=\"\(id.rawValue)\"><w:name w:val=\"\(name)\"/>\(base)<w:qFormat/>"
                 // A heading never ends a page.
                 + "<w:pPr>\(before > 0 ? "<w:keepNext/>" : "")\(frame)<w:spacing w:before=\"\(before)\" w:after=\"\(after)\" w:line=\"288\" w:lineRule=\"auto\"/>\(indent)</w:pPr>"
-                + "<w:rPr>\(font)\(isBold ? "<w:b/>" : "")<w:color w:val=\"\(colour)\"/><w:sz w:val=\"\(size)\"/></w:rPr></w:style>"
+                + "<w:rPr>\(font)\(id.isBold ? "<w:b/>" : "")<w:color w:val=\"\(colour)\"/><w:sz w:val=\"\(id.size)\"/></w:rPr></w:style>"
         }
         func font(_ name: String) -> String { "<w:rFonts w:ascii=\"\(name)\" w:hAnsi=\"\(name)\" w:cs=\"\(name)\"/>" }
         return "<w:docDefaults><w:rPrDefault><w:rPr>\(font("Arial"))<w:sz w:val=\"22\"/></w:rPr></w:rPrDefault></w:docDefaults>"
-            + style(.words, "Normal", size: 22, after: 160)
-            + style(.title, "Title", size: 44, after: 120, isBold: true)
-            + style(.subtitle, "Subtitle", size: 26, after: 280, colour: "5A5A66")
-            + style(.big, "heading 1", size: 32, before: 360, after: 120, isBold: true)
-            + style(.middle, "heading 2", size: 28, before: 320, after: 120, isBold: true)
-            + style(.small, "heading 3", size: 24, before: 280, after: 100, isBold: true)
-            + style(.list, "List Paragraph", size: 22, after: 80, indent: "<w:ind w:left=\"500\" w:hanging=\"300\"/>")
-            + style(.quote, "Quote", size: 22, after: 160, colour: "44444F", indent: "<w:ind w:left=\"500\" w:right=\"500\"/>")
-            + style(.code, "Code", size: 19, after: 200, font: font("Courier New"), frame: "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"F2F2F5\"/>")
-            + style(.hint, "Hint", size: 19, after: 160, colour: "7A7A86")
+            + style(.words, "Normal", after: 160)
+            + style(.title, "Title", after: 120)
+            + style(.subtitle, "Subtitle", after: 280, colour: "5A5A66")
+            + style(.big, "heading 1", before: 360, after: 120)
+            + style(.middle, "heading 2", before: 320, after: 120)
+            + style(.small, "heading 3", before: 280, after: 100)
+            + style(.list, "List Paragraph", after: 80, indent: "<w:ind w:left=\"500\" w:hanging=\"300\"/>")
+            + style(.quote, "Quote", after: 160, colour: "44444F", indent: "<w:ind w:left=\"500\" w:right=\"500\"/>")
+            + style(.code, "Code", after: 200, font: font("Courier New"), frame: "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"F2F2F5\"/>")
+            + style(.hint, "Hint", after: 160, colour: "7A7A86")
             + "<w:style w:type=\"character\" w:styleId=\"Hyperlink\"><w:name w:val=\"Hyperlink\"/><w:rPr><w:color w:val=\"1155CC\"/><w:u w:val=\"single\"/></w:rPr></w:style>"
     }()
 

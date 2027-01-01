@@ -95,15 +95,14 @@ enum GoodFrames {
         guard let length = await length(of: recording.screen) else { return [] }
         var found: [(t: Double, good: Double)] = []
         await look(through: recording.screen, at: moments(lines, length: length), width: 1280, near: 0.1) { t, image in
-            // The more there is in a picture, the more room it takes.
-            found.append((t, Double(Thumbnail.jpeg(close(image, at: t, mouse), quality: 0.5)?.count ?? 0)))
+            found.append((t, close(image, near: mouse.position(at: t), points: mouse.across).good))
         }
         return best(found)
     }
 
     /// What you were showing at this moment, close up.
     static func screen(at t: Double, in recording: DirectableRecording, mouse: MouseTrack) async -> CGImage? {
-        await picture(of: recording.screen, at: t).map { close($0, at: t, mouse) }
+        await picture(of: recording.screen, at: t).map { close($0, near: mouse.position(at: t), points: mouse.across).image }
     }
 
     /// Where to look: a second after every click and every stop, or else halfway through the lines.
@@ -117,16 +116,11 @@ enum GoodFrames {
         return stride(from: 0, to: Double(moments.count), by: step).map { moments[Int($0)] }
     }
 
-    private static func close(_ image: CGImage, at t: Double, _ mouse: MouseTrack) -> CGImage {
-        image.cropping(to: part(of: CGSize(width: image.width, height: image.height), around: mouse.position(at: t), across: mouse.across)) ?? image
-    }
-
-    /// The part of the screen around the pointer. All of it can't be read when the picture is small.
-    static func part(of screen: CGSize, around spot: CGPoint?, across: Double) -> CGRect {
-        let share = min(max(820 / max(across, 1), 0.4), 0.75), shape = 1.6
-        let wide = min(screen.width * share, screen.height * shape), high = wide / shape
-        let x = (spot?.x ?? 0.5) * screen.width - wide / 2, y = (spot?.y ?? 0.5) * screen.height - high / 2
-        return CGRect(x: min(max(x, 0), screen.width - wide), y: min(max(y, 0), screen.height - high), width: wide, height: high)
+    /// The best part of a picture of your screen, and how much there is to see on it.
+    static func close(_ image: CGImage, near pointer: CGPoint?, points: Double) -> (image: CGImage, good: Double) {
+        guard let map = ScreenPart.Map(image) else { return (image, 0) }
+        let (part, good) = ScreenPart.best(on: map, near: pointer, points: points), wide = Double(image.width), high = Double(image.height)
+        return (image.cropping(to: CGRect(x: part.minX * wide, y: part.minY * high, width: part.width * wide, height: part.height * high)) ?? image, good)
     }
 
     // MARK: - Pictures
@@ -164,5 +158,19 @@ enum GoodFrames {
             if Task.isCancelled { return }
             if case .success(_, let image, let t) = picture { autoreleasepool { use(t.seconds, image) } }
         }
+    }
+}
+
+extension ScreenPart.Map {
+    init?(_ image: CGImage) {
+        let wide = Self.columns * 4, rows = max(1, Int((Double(Self.columns * image.height) / Double(max(image.width, 1))).rounded())), high = rows * 4
+        guard let ctx = CGContext(data: nil, width: wide, height: high, bitsPerComponent: 8, bytesPerRow: wide, space: CGColorSpaceCreateDeviceGray(),
+                                  bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return nil }
+        ctx.interpolationQuality = .high
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: wide, height: high))
+        // Copied, because what it was drawn in can be gone by the time it is read.
+        let dots = withExtendedLifetime(ctx) { ctx.data.map { Array(UnsafeRawBufferPointer(start: $0, count: wide * high)) } }
+        guard let dots else { return nil }
+        self.init(rows: rows) { dots[$1 * wide + $0] }
     }
 }
