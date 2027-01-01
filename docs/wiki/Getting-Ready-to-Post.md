@@ -54,7 +54,7 @@ Under **1 YouTube**, **2 Substack** and **3 X** you go through the same steps as
 - **Only you know.** Claude doesn't make up what it can't know. It leaves a gap, such as `[how long it took you]`, and Clipo shows it in yellow. Fill it in once, on the right.
 - **The length is counted for you**, the way each place counts it. X counts a link as 23 characters, for example.
 - **Open in X** opens your browser with that text filled in. Nothing is posted until you press **Post** there.
-- **An article keeps its shape.** Headings, lists and links come along when you paste it.
+- **An article is copied with its headings, lists and links.** Look it over after you pasted it, because the site decides what it keeps.
 
 ## 5. Make it sound like you
 
