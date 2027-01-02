@@ -249,9 +249,12 @@ final class ReleaseTests: XCTestCase {
             XCTAssertLessThan(same.lowerBound, try XCTUnwrap(script.range(of: opens)).lowerBound, opens)
         }
         let kept = root.appendingPathComponent("assets/installer/window-layout"), info = try XCTUnwrap(NSDictionary(contentsOf: root.appendingPathComponent("scripts/Info.plist")))
-        let version = try XCTUnwrap(info["CFBundleShortVersionString"] as? String), told = try String(contentsOf: kept.appendingPathExtension("applescript"), encoding: .utf8)
-        XCTAssertTrue(told.contains("tell disk \"\(Brand.name) \(version)\""), "a new version needs a new look. Run make-dmg.sh once, and keep both files of the window")
-        XCTAssertNotNil(try Data(contentsOf: kept).range(of: Data("00000000-0000-0000-0000-000000000000".utf8)), "Finder also writes down the ID of the disk in the Mac, and that is taken out")
+        let disk = "\(Brand.name) \(try XCTUnwrap(info["CFBundleShortVersionString"] as? String))", look = try Data(contentsOf: kept)
+        let told = try String(contentsOf: kept.appendingPathExtension("applescript"), encoding: .utf8)
+        // Finder finds the background by the name of the disk, so both files have to be made for this version. Changing the name in them doesn't do that.
+        XCTAssertTrue(told.contains("tell disk \"\(disk)\""), "a new version needs a new look. Run make-dmg.sh once, and keep both files of the window")
+        XCTAssertNotNil(look.range(of: Data(disk.utf8)), "this look is of another version. Run make-dmg.sh once, and keep both files of the window")
+        XCTAssertNotNil(look.range(of: Data("00000000-0000-0000-0000-000000000000".utf8)), "Finder also writes down the ID of the disk in the Mac, and that is taken out")
     }
 
     /// The installer's links: every active line is "Label | https://address" with a plain label.
