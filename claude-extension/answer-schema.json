@@ -178,6 +178,65 @@
         }
       }
     },
+    "post": {
+      "type": "object",
+      "properties": {
+        "topic": {
+          "type": "string"
+        },
+        "titles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pictureWords": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "youTubeTitle": {
+          "type": "string"
+        },
+        "youTubeDescription": {
+          "type": "string"
+        },
+        "youTubeTags": {
+          "type": "string"
+        },
+        "substackTitle": {
+          "type": "string"
+        },
+        "substackSubtitle": {
+          "type": "string"
+        },
+        "substackPost": {
+          "type": "string"
+        },
+        "substackArticle": {
+          "type": "string"
+        },
+        "xPost": {
+          "type": "string"
+        },
+        "promo1": {
+          "type": "string"
+        },
+        "promo2": {
+          "type": "string"
+        },
+        "promo3": {
+          "type": "string"
+        },
+        "xArticleTitle": {
+          "type": "string"
+        },
+        "xArticle": {
+          "type": "string"
+        }
+      }
+    },
     "said": {
       "type": "string"
     },

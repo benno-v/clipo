@@ -25,6 +25,7 @@ How to connect your files/
     Recording 2026-12-29 at 15.04.05/   one folder for each recording
   Full size/      finished videos, 16:9
   Shorts/         finished videos, 9:16
+  Ready to post/  what goes with a video, one folder for each
   Clips/          copies of your own videos
   Music/          copies of your own songs
   .project.json   hidden
@@ -88,6 +89,27 @@ Make the same cut again there, and the video from before goes to the Bin.
 The clips and songs that you add are copied into `Clips` and `Music`, and shared by all recordings
 in the project. The app never touches the original.
 
+### Ready to post
+
+Each video that you get ready to post has a folder there, called after its topic. `NAME` is the title
+of the video on YouTube, or else the topic.
+
+| File | What |
+|---|---|
+| `NAME.mp4` | A copy of the finished video. On a drive in Apple's own format it takes no extra room. |
+| `1 YouTube/YouTube thumbnail.jpg` | 3840 × 2160, or 2160 × 3840 for a short. At most about 2 MB. |
+| `1 YouTube/YouTube text.docx` | The title, the description with the chapters and your own lines under it, the tags, and other ideas for the title. |
+| `2 Substack/Substack thumbnail.jpg` | 1456 × 1048. |
+| `2 Substack/Substack post.docx` | The title, the subtitle and the text. With an article it is called `Substack article.docx`. |
+| `3 X/X thumbnail.jpg` | 1600 × 900, or 1080 × 1920 for a short. |
+| `3 X/X posts.docx` | The post that goes with the video, and three for the days after. |
+| `3 X/X article.docx`, `X article header.jpg` | Only when you want an article on X. The picture is 2500 × 1000. |
+
+The app brings this folder up to date when you change something. It knows by a fingerprint what it put
+there itself. A file that you changed stays as it is, and the newer one goes next to it with a number.
+An older one that you didn't change goes to the Bin when there is no use for it any more. When the
+folder isn't there under its own name, the app makes no new one until you ask for it.
+
 ### `.directing.json`
 
 Version 2. Times are seconds from the first screen frame, like everywhere else.
@@ -100,6 +122,17 @@ Version 2. Times are seconds from the first screen frame, like everywhere else.
   `tall`), a `name`, its `cuts`, `current` (the cut you were looking at, counted from 0), `captions`
   (on or off) and maybe `music` (`track` and `loudness`, 0 to 1). A `track` is one of the app's own,
   such as `app:drift`, or the name of a file in `Music`.
+- `made`, in a video that is finished: the name of the `file`, its `chapters` for YouTube, and a
+  `fingerprint` of everything you see and hear in it. That is how the app knows that it is still the newest.
+- `post`, in a video that you got ready to post:
+  - `topic`, the name of its `folder`, the `channels` where you post, and those with an article (`articles`).
+  - `texts`: one for each place where a text goes, such as `youTubeTitle`, `xPost` or `promo1`. A gap in
+    square brackets is something that only you know, or a link that isn't there yet. `titles` has the
+    other ideas, and `cut` is the cut that they are about.
+  - `picture`, the thumbnail: its `design` (`bold`, `window` or `photo`), `words` and other `ideas`, the
+    moments that you see in it (`face` and `screen`) and maybe an `accent`, its colour.
+  - `links` to what you posted, what Claude `said` and wants to `ask`, and what the app put in the folder
+    (`written` and `drawn`).
 - `cuts`: every cut of that video, oldest first.
   - `shots`, in the order they play. Each has a `line` and a `layout`: `screen` (the whole screen,
     with you in a small box), `split` (the screen and you, both big), `face` (only you) or `alone`

@@ -69,45 +69,19 @@ struct DirectingDesk<Rooms: View>: View {
 
     private var side: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 0) {
-                ForEach(DirectingTool.allCases, id: \.self) { item in
-                    Button { tool = item } label: {
-                        Caps(item.rawValue, item == tool ? Theme.white : Theme.soft)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .overlay(alignment: .bottom) { if item == tool { Rectangle().fill(Theme.ice).frame(height: 2) } }
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(item == tool ? .isSelected : [])
-                }
-            }
-            .frame(height: 40)
+            Tabs(DirectingTool.allCases, now: tool, name: \.rawValue) { tool = $0 }
             Hairline()
-            if let work = model.work { WaitingCard(claude: model.claude, doing: words(for: work)) { model.stopAsking() } }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    if let problem = model.problem { ProblemNote(text: problem) { model.dismissProblem() }.padding(18) }
-                    switch tool {
-                    case .notes: NotesPanel(model: model)
-                    case .moment: MomentPanel(model: model)
-                    case .pictures: PicturesPanel(model: model)
-                    case .style: StylePanel(model: model)
-                    }
+            SidePanel(model: model) {
+                switch tool {
+                case .notes: NotesPanel(model: model)
+                case .moment: MomentPanel(model: model)
+                case .pictures: PicturesPanel(model: model)
+                case .style: StylePanel(model: model)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .scrollIndicators(.never)
         }
         .frame(width: 372)
         .background(Theme.deck)
-    }
-
-    private func words(for work: DirectingModel.Work) -> String {
-        switch work {
-        case .cutting: "The next cut is on its way. You can keep watching this one."
-        case .pitching: "Thinking of pictures for this cut."
-        case .findingShorts: "Looking for the moments that work by themselves."
-        }
     }
 
     private var dropSign: some View {
@@ -123,11 +97,43 @@ struct DirectingDesk<Rooms: View>: View {
     }
 }
 
+extension DirectingModel.Work {
+    /// What Claude is doing for you, in words.
+    var words: String {
+        switch self {
+        case .cutting: "The next cut is on its way. You can keep watching this one."
+        case .pitching: "Thinking of pictures for this cut."
+        case .findingShorts: "Looking for the moments that work by themselves."
+        case .writing: "Your texts are on their way. You can choose the thumbnail meanwhile."
+        }
+    }
+}
+
+/// The panel on the right: what you came for, and above it what happens with your question to Claude.
+struct SidePanel<Content: View>: View {
+    let model: DirectingModel
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        if let work = model.work { WaitingCard(claude: model.claude, doing: work.words) { model.stopAsking() } }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                if let problem = model.problem { ProblemNote(text: problem) { model.dismissProblem() }.padding(18) }
+                content
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollIndicators(.never)
+    }
+}
+
 // MARK: - The videos
 
 /// Every video that you make from this recording.
-private struct VideoTabs: View {
+struct VideoTabs: View {
     let model: DirectingModel
+    /// Shows the button for another one.
+    var canAdd = true
     @State private var target: Video?
     @State private var isRenaming = false
     @State private var isRemoving = false
@@ -137,15 +143,15 @@ private struct VideoTabs: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 2) {
                 tabs()
-                more
+                if canAdd { more }
             }
             HStack(spacing: 2) {
                 tabs(isTight: true)
-                more
+                if canAdd { more }
             }
             HStack(spacing: 2) {
                 scrolling
-                more
+                if canAdd { more }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -247,31 +253,52 @@ private struct VideoTabs: View {
     }
 }
 
+/// Makes the video, and goes on to what you need to post it.
 private struct ExportControl: View {
     let model: DirectingModel
-    @State private var askAboutFilming = false
 
     var body: some View {
+        if !model.needsFirstCut || model.video?.made != nil || model.video?.post != nil {
+            Button("Get ready to post") { model.posting.open() }.buttonStyle(LineButton()).help("The thumbnails and the texts for this video, in one folder")
+        }
         if let done = model.exportProgress {
-            HStack(spacing: 12) {
-                LineProgress(done: done).frame(width: 90)
-                Text("\(Int(done * 100))%").font(Theme.digits(15)).frame(width: 40, alignment: .trailing)
-                Button("Stop") { model.cancelExport() }.buttonStyle(LineButton())
-            }
-            .help("Making your video")
+            ExportProgress(model: model, done: done)
         } else {
-            Button("Make the video") {
-                if model.toFilm.isEmpty { model.export() } else { askAboutFilming = true }
-            }
-            .buttonStyle(CommandButton())
-            .disabled(model.timeline == nil || model.isBusy)
-            .confirmationDialog("You said yes to a shot you still have to film", isPresented: $askAboutFilming) {
-                Button("Make it without that shot") { model.export() }
+            MakeButton(model: model, name: "Make the video") { model.export() }.disabled(model.timeline == nil || model.isBusy)
+        }
+    }
+}
+
+struct ExportProgress: View {
+    let model: DirectingModel
+    let done: Double
+
+    var body: some View {
+        HStack(spacing: 12) {
+            LineProgress(done: done).frame(width: 90)
+            Text("\(Int(done * 100))%").font(Theme.digits(15)).frame(width: 40, alignment: .trailing)
+            Button("Stop") { model.cancelExport() }.buttonStyle(LineButton())
+        }
+        .help("Making your video")
+    }
+}
+
+/// A button that makes the video. It asks first when there is a shot that you still have to film.
+struct MakeButton: View {
+    let model: DirectingModel
+    let name: String
+    var isNext = true
+    let make: () -> Void
+    @State private var isAsking = false
+
+    var body: some View {
+        NextButton(name, isNext: isNext) { if model.toFilm.isEmpty || model.isMade { make() } else { isAsking = true } }
+            .confirmationDialog("You said yes to a shot you still have to film", isPresented: $isAsking) {
+                Button("Make it without that shot", action: make)
                 Button("Not yet", role: .cancel) {}
             } message: {
                 Text("Add your clip under Pictures, or go on without it. The video then shows your normal picture there.")
             }
-        }
     }
 }
 

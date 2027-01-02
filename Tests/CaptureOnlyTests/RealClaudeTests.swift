@@ -7,6 +7,8 @@ import XCTest
 ///
 ///     CAPTURE_ONLY_SCRIPTS=<folder> ./scripts/connect-claude.sh
 ///     CAPTURE_ONLY_ASK=<folder>/ask-claude.sh swift test --filter RealClaudeTests
+///
+/// CAPTURE_ONLY_VOICE=<text file> goes along as what you typed under How you write.
 final class RealClaudeTests: XCTestCase {
     private enum Mouse { case still, click, points }
 
@@ -148,5 +150,59 @@ final class RealClaudeTests: XCTestCase {
             XCTAssertEqual(video.format, .tall)
             XCTAssertLessThan(try XCTUnwrap(video.cut).duration(lines: Self.lines + clips.map(\.line)), 75)
         }
+    }
+
+    // MARK: Getting it ready to post
+
+    private func write(_ job: PostPrompt.Job, for post: inout Post, _ cut: Cut, _ format: VideoFormat, script: URL) async throws {
+        let voice = try ProcessInfo.processInfo.environment["CAPTURE_ONLY_VOICE"].map { try String(contentsOfFile: $0, encoding: .utf8) } ?? ""
+        let prompt = PostPrompt.text(job: job, post: post, cut: cut, lines: Self.lines, clips: [], format: format, hasFace: true, voice: voice, wishes: [])
+        let began = Date(), reply = try ClaudeConnector.decode(await ClaudeConnector.run(script, input: Data(prompt.utf8), arguments: [CutPrompt.schema]))
+        print("\n=== \(format.name): \(job), \(Int(Date().timeIntervalSince(began)))s of waiting, \(prompt.count) characters sent")
+        let old = post
+        XCTAssertTrue(post.take(try XCTUnwrap(reply.post, "nothing usable came back")))
+        print("topic: \(post.topic)\nother titles: \(post.titles)\nwords on the picture: \(post.picture.ideas)\nsaid: \(reply.said)\nask: \(reply.ask)\nrule: \(reply.rule)")
+        for slot in post.slots where post.texts[slot] != old.texts[slot] {
+            let text = post.texts[slot] ?? ""
+            print("\n--- \(slot.rawValue), \(slot.length(of: text)) long, \(text.split(whereSeparator: \.isWhitespace).count) words\n\(text)")
+        }
+    }
+
+    private func check(_ post: Post) throws {
+        XCTAssertEqual(post.missing, [], "every text is there")
+        for slot in post.slots {
+            let text = try XCTUnwrap(post.texts[slot])
+            XCTAssertNil(slot.trouble(with: text), slot.rawValue)
+            XCTAssertNil(text.range(of: "[\u{2013}\u{2014}]", options: .regularExpression), "a dash in \(slot.rawValue)")
+            XCTAssertNil(text.range(of: "https?://|www\\.", options: .regularExpression), "a made-up link in \(slot.rawValue)")
+        }
+        XCTAssertLessThanOrEqual(post.slots.flatMap(post.gaps).count, 3)
+        XCTAssertFalse(post.topic.isEmpty)
+        XCTAssertGreaterThanOrEqual(post.picture.ideas.count, 3)
+        for words in post.picture.ideas { XCTAssertLessThanOrEqual(words.count, 26, words) }
+        for slot in [Post.Slot.xPost, .youTubeTitle, .youTubeDescription] { XCTAssertFalse(Post.Link.allCases.contains { post.texts[slot]?.contains($0.gap) == true }, "no link in \(slot.rawValue)") }
+        for (slot, link) in zip(Post.Slot.promos, post.usefulLinks) { XCTAssertEqual(post.texts[slot]?.contains(link.gap), true, "\(slot.rawValue) brings people to \(link.name)") }
+    }
+
+    func testRealTextsForAVideo() async throws {
+        guard let path = ProcessInfo.processInfo.environment["CAPTURE_ONLY_ASK"] else { throw XCTSkip("only when asked for") }
+        let script = URL(fileURLWithPath: path)
+        var video = LocalCut.everything(lines: Self.lines, hasFace: true, format: .wide), post = Post(articles: [.substack, .x])
+        video.shots.removeAll { ["p1", "p2", "p3", "p11", "p16", "p18", "p22"].contains($0.line) }
+        try await write(.everything, for: &post, video, .wide, script: script)
+        try check(post)
+        XCTAssertFalse(post.texts.values.contains { $0.contains("Clog") }, "misheard, so it is put right")
+
+        let old = post
+        try await write(.notes(["Make the title on YouTube shorter"]), for: &post, video, .wide, script: script)
+        try check(post)
+        XCTAssertLessThan(try XCTUnwrap(post.texts[.youTubeTitle]).count, try XCTUnwrap(old.texts[.youTubeTitle]).count)
+        for slot in [Post.Slot.substackArticle, .xArticle, .youTubeDescription, .promo2] { XCTAssertEqual(post.texts[slot], old.texts[slot], "the note wasn't about \(slot.rawValue)") }
+
+        // A short, without articles.
+        var short = Post()
+        try await write(.everything, for: &short, video, .tall, script: script)
+        XCTAssertEqual(short.missing, [])
+        for slot in short.slots { XCTAssertNil(slot.trouble(with: try XCTUnwrap(short.texts[slot])), slot.rawValue) }
     }
 }

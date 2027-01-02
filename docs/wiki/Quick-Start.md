@@ -57,7 +57,11 @@ Press **Make the video**. The finished video lands in your project, under **Full
 
 Everything is in **Movies > Clipo**, in the folder of your project.
 
-## 7. Get shorts out of it
+## 7. Get it ready to post
+
+Press **Get ready to post**, then **Get it ready**, and press **Return** in Claude. You get the thumbnails and the texts for YouTube, Substack and X in one folder. Clipo shows what to copy where. [Getting ready to post](Getting-Ready-to-Post.md) has the details.
+
+## 8. Get shorts out of it
 
 Did you make a full-size video? Press **Find shorts** under **Notes**. Claude looks for the moments that work by themselves and cuts each one as a short in its own tab.
 

@@ -2,9 +2,9 @@
   "manifest_version": "0.3",
   "name": "clipo",
   "display_name": "Clipo",
-  "version": "1.1.0",
-  "description": "Lets Claude make the next cut in Clipo when you ask for it.",
-  "long_description": "Clipo is a Mac app for video tutorials. You say what you think of a cut, and Claude makes the next one.\n\nThis is the small piece of Clipo that goes into your Claude app, so the two can talk. It has two tools. The first reads the question that Clipo is waiting with: the words of your recording, the cut you have now and your notes. The second hands Claude's answer back to Clipo. It only uses one folder, `.clipo-claude` in your Movies folder. It never looks at your videos or at anything else on your Mac, and it has no network code.",
+  "version": "1.2.0",
+  "description": "Lets Claude do what you ask for in Clipo, such as the next cut or the texts for your video.",
+  "long_description": "Clipo is a Mac app for video tutorials. You say what you think of a cut, and Claude makes the next one. When the video is finished, Claude writes what goes with it.\n\nThis is the small piece of Clipo that goes into your Claude app, so the two can talk. It has two tools. The first reads the question that Clipo is waiting with: the words of your recording, the cut you have now, your notes, and how you write if you told Clipo. The second hands Claude's answer back to Clipo. It only uses one folder, `.clipo-claude` in your Movies folder. It never looks at your videos or at anything else on your Mac, and it has no network code.",
   "author": {
     "name": "Benjamin Vermeulen, The Vermeulen Group",
     "url": "https://www.thevermeulengroup.com"

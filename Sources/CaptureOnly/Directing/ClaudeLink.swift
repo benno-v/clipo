@@ -31,12 +31,13 @@ final class ClaudeLink {
     }
 
     enum Problem: LocalizedError {
-        case noClaudeApp, noExtension
+        case noClaudeApp, noExtension, olderExtension
 
         var errorDescription: String? {
             switch self {
             case .noClaudeApp: "The Claude app didn't open. Check that it is on this Mac, or use copy and paste."
             case .noExtension: "This copy of \(Brand.name) came without its add-on for Claude. Use copy and paste."
+            case .olderExtension: "Claude still uses the add-on of an earlier \(Brand.name). Add the new one in Settings, then ask again."
             }
         }
     }
@@ -61,6 +62,8 @@ final class ClaudeLink {
     private(set) var isReady = false
     private(set) var hasClaudeApp = false
     private(set) var hasExtension = false
+    /// Claude only has the add-on of an earlier version, which can't carry everything that this one asks for.
+    private(set) var hasOlderExtension = false
     private(set) var hasCode = false
     /// nil while there is no question out.
     private(set) var turn: Turn?
@@ -74,6 +77,8 @@ final class ClaudeLink {
     var isFirstTime: Bool { lastAnswer == nil }
     /// It isn't connected, or nobody has seen it work yet. With copy and paste there is nothing that can be broken.
     var needsYou: Bool { !isReady || way != .paste && lastAnswer == nil }
+    /// It was connected, and this version of the app came with a new add-on that you still have to add.
+    var needsNewExtension: Bool { way == .app && hasOlderExtension }
 
     /// The question that is out. An answer to an earlier one is never used.
     @ObservationIgnored private var ticket: String?
@@ -101,12 +106,14 @@ final class ClaudeLink {
     func look() {
         hasClaudeApp = mac.claudeApp() != nil
         // The extension only says hello when the Claude app starts it, and that can be later than when you added it. So your word counts too.
-        hasExtension = hasClaudeApp && [mailbox.hello?.generation, defaults.integer(forKey: Self.addedKey)].contains(Mailbox.generation)
+        let added = [mailbox.hello?.generation ?? 0, defaults.integer(forKey: Self.addedKey)]
+        hasExtension = hasClaudeApp && added.contains(Mailbox.generation)
+        hasOlderExtension = hasClaudeApp && !hasExtension && added.contains { (1..<Mailbox.generation).contains($0) }
         hasCode = code.isReady
         // Until you pick one, it uses the Claude app when that is set up. After you started from scratch, it waits for you.
         // It never picks Claude Code by itself, because that way starts a script.
         let picked = defaults.string(forKey: Self.wayKey)
-        way = picked.flatMap(Way.init) ?? (picked != "" && hasExtension ? .app : nil)
+        way = picked.flatMap(Way.init) ?? (picked != "" && (hasExtension || hasOlderExtension) ? .app : nil)
         lastAnswer = way.flatMap { defaults.object(forKey: Self.answeredKey($0)) as? Date }
         isReady = switch way {
         case .app: hasExtension
@@ -211,7 +218,13 @@ final class ClaudeLink {
         let awake = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Waiting for Claude")
         defer { ProcessInfo.processInfo.endActivity(awake) }
         while self.ticket == ticket {
-            if turn?.isYours == true, mailbox.hello?.reading == ticket {
+            if turn?.isYours == true, let hello = mailbox.hello, hello.reading == ticket {
+                // You said that you added the new one, but this is still the one from before.
+                guard hello.generation >= Mailbox.generation else {
+                    defaults.removeObject(forKey: Self.addedKey)
+                    look()
+                    throw Problem.olderExtension
+                }
                 turn?.isYours = false
                 turn?.since = Date()
             }
@@ -277,12 +290,12 @@ final class ClaudeLink {
 /// Finds Claude's answer in what you pasted: the answer by itself, or a whole message with words around it.
 enum PastedAnswer {
     enum Problem: LocalizedError {
-        case nothing, noCut, old
+        case nothing, noAnswer, old
 
         var errorDescription: String? {
             switch self {
             case .nothing: "There is nothing to paste yet. In Claude, copy the whole answer, then come back here. If macOS asks whether \(Brand.name) may paste, allow it."
-            case .noCut: "There is no cut in what you pasted. In Claude, copy the whole answer, then paste it here."
+            case .noAnswer: "There is no answer to this question in what you pasted. In Claude, copy the whole answer, then paste it here."
             case .old: "That is the answer to an earlier question. In Claude, copy the newest one, then paste it here."
             }
         }
@@ -292,18 +305,18 @@ enum PastedAnswer {
         var ticket: String?
         var reply: CutReply
 
-        private enum Keys: String, CodingKey { case ticket, shots, broll, shorts }
+        private enum Keys: String, CodingKey { case ticket, shots, broll, shorts, post }
 
         init(from decoder: Decoder) throws {
             let c = try decoder.container(keyedBy: Keys.self)
-            guard c.contains(.shots) || c.contains(.broll) || c.contains(.shorts) else { throw Problem.noCut }
+            guard [Keys.shots, .broll, .shorts, .post].contains(where: c.contains) else { throw Problem.noAnswer }
             ticket = try? c.decode(String.self, forKey: .ticket)
             reply = try CutReply(from: decoder)
         }
     }
 
     static func read(_ text: String, ticket: String) throws -> CutReply {
-        guard text.utf8.count < 2_000_000 else { throw Problem.noCut }
+        guard text.utf8.count < 2_000_000 else { throw Problem.noAnswer }
         let decoder = JSONDecoder()
         // Claude types this one out by itself, so a comma too many is fine.
         decoder.allowsJSON5 = true
@@ -313,7 +326,7 @@ enum PastedAnswer {
             if answer.ticket == nil || answer.ticket == ticket { return answer.reply }
             isOld = true
         }
-        throw isOld ? Problem.old : Problem.noCut
+        throw isOld ? Problem.old : Problem.noAnswer
     }
 
     /// What is in the code blocks, the last one first, and then all of it. Each from its first { to its last }.

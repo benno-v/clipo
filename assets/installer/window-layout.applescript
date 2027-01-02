@@ -1,5 +1,5 @@
 tell application "Finder"
-    tell disk "Clipo 2.4"
+    tell disk "Clipo 2.5"
         open
         set current view of container window to icon view
         set toolbar visible of container window to false

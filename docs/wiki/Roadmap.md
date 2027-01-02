@@ -22,6 +22,7 @@ Clipo grows the way good tools do: it gets used for real work, and that use show
 - The Mac stays awake while you record
 - Your own Claude, connected with one button or by copy and paste
 - A download for Macs with an Apple or an Intel chip, with every step drawn, from the first warning to a first video
+- Everything to post a video, in one folder: thumbnails, texts and articles for YouTube, Substack and X
 
 ## Under consideration
 

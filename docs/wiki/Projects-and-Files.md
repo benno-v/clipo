@@ -21,12 +21,14 @@ Movies/Clipo/
       Recording 2026-12-29 at 15.04.05/   one folder for each recording
     Full size/                            finished videos, 16:9
     Shorts/                               finished shorts, 9:16
+    Ready to post/                        thumbnails and texts, one folder for each video
     Clips/                                the app's own copies of your videos
     Music/                                the app's own copies of your songs
 ```
 
 - Every recording has a folder of its own, with your screen, your face, your voice and your cuts.
 - A finished video is called after the project, or after the name that you gave it. "The one-minute setup, cut 3.mp4" was made from cut 3.
+- What goes with a video that you post is under **Ready to post**. [Getting ready to post](Getting-Ready-to-Post.md) shows what is in there.
 - A clip or a song that you add is copied. Your original stays where it is.
 
 You can put other files in a project too. The app leaves them alone. They do go along when you move the whole project or throw it away.
@@ -74,8 +76,9 @@ Open the menu with the dots and pick what you need. The app always asks first, a
 |---|---|---|
 | Lose one recording | **Move to the Bin** next to the recording | The finished videos made from it |
 | Lose one finished video | **Move to the Bin** next to the video | The recording, so you can make it again |
+| Lose what goes with a video that you posted | **Move to the Bin** next to it, under **Ready to post** | The finished video itself |
 | Lose a clip or a song | **Move to the Bin** next to it | Your own original |
-| Be done with a project | **Keep only the finished videos** | The videos, clips and music |
+| Be done with a project | **Keep only the finished videos** | The videos, what goes with them, clips and music |
 | Lose all of it | **Move to the Bin** next to the project | Nothing |
 
 Every recording has a folder of its own. Did you put something else in there? That goes along with the recording, and the app says so before it does.
@@ -84,7 +87,7 @@ Everything goes to the Bin, so you can still change your mind. In the Bin, press
 
 ## Move a recording to another project
 
-Open the menu with the dots next to the recording and pick **Move to another project**. Your cuts go along, and so do the clips and songs in them. Finished videos stay where they are. Only those of an earlier recording move too.
+Open the menu with the dots next to the recording and pick **Move to another project**. Your cuts go along, and so do the clips and songs in them. Finished videos stay where they are, and so does what goes with them. Only those of an earlier recording move too.
 
 ## Rename a project
 

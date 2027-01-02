@@ -134,6 +134,43 @@ final class PictureTests: XCTestCase {
         print("fonts: \(Lettering.installed.map(\.name).joined(separator: ", ")). All: \(Lettering.families.count)")
     }
 
+    /// Thumbnails in all three looks and for every place: with somebody who is cut out, without a camera, and when the
+    /// Mac can't cut anybody out.
+    func testThumbnails() throws {
+        let whole = try image(FakeScreen(), size: MadeUp.screen, scale: 2), photo = try image(photo("presenter"), size: MadeUp.face)
+        let screen = GoodFrames.close(whole, near: MadeUp.button, points: MadeUp.screen.width).image, face = try XCTUnwrap(GoodFrames.you(in: photo, mirror: true))
+        var card = face
+        card.person = nil
+        print("The head in \(photo.width) x \(photo.height): \(face.head), cut out: \(face.person != nil)")
+        let cases: [(name: String, parts: Thumbnail.Parts, words: String, look: Look)] = [
+            ("1-cut-out", .init(face: face, screen: screen), "Claude reads your files", Look()),
+            ("2-no-camera", .init(face: nil, screen: screen), "Ask it like a colleague", Look(accent: .amber)),
+            ("3-not-cut-out", .init(face: card, screen: screen), "One minute, once", Look(accent: .coral)),
+            ("4-one-word", .init(face: face, screen: screen), "Finally", Look(accent: .ice)),
+        ]
+        for (name, parts, words, look) in cases {
+            for format in VideoFormat.allCases {
+                var page = CIImage.empty(), x = 0.0
+                for role in PostFolder.Role.pictures {
+                    let size = Thumbnail.size(role, format), high = 420.0, wide = (high * size.width / size.height).rounded()
+                    for (row, design) in Post.Picture.Design.allCases.enumerated() {
+                        let made = try XCTUnwrap(Thumbnail.draw(Post.Picture(design: design, words: words), parts, look: look, size: CGSize(width: wide, height: high)))
+                        page = CIImage(cgImage: made).transformed(by: CGAffineTransform(translationX: x, y: -Double(row) * (high + 12))).composited(over: page)
+                    }
+                    x += wide + 12
+                }
+                try save(page.composited(over: CIImage(color: CIColor(red: 0.3, green: 0.3, blue: 0.33)).cropped(to: page.extent)), as: "thumbnails-\(format.rawValue)-\(name)")
+            }
+        }
+        // One the way it goes into the folder, and how long that takes.
+        for design in Post.Picture.Design.allCases {
+            let began = Date(), made = try XCTUnwrap(Thumbnail.draw(Post.Picture(design: design, words: "Claude reads your files"), cases[0].parts, look: Look(), size: Thumbnail.size(.youTubePicture, .wide)))
+            let data = try XCTUnwrap(Thumbnail.jpeg(made))
+            print("\(design): \(data.count / 1000) KB in \(String(format: "%.2f", Date().timeIntervalSince(began))) s")
+            try data.write(to: out.appendingPathComponent("thumbnail-\(design.rawValue).jpg"))
+        }
+    }
+
     // MARK: Screens
 
     /// Never answers, so a picture can show Claude at work.
@@ -232,6 +269,12 @@ final class PictureTests: XCTestCase {
         // Two from before there were projects.
         let earlier = folder.appendingPathComponent("Movies/CaptureOnly", isDirectory: true)
         try fm.createDirectory(at: earlier, withIntermediateDirectories: true)
+        // Everything to post one of them.
+        let week1 = try XCTUnwrap(projects.all.first { $0.project.name == plans[0].name }?.project), package = week1.folder(.posts).appendingPathComponent("Plan your week with Claude", isDirectory: true)
+        try fm.createDirectory(at: package.appendingPathComponent("1 YouTube"), withIntermediateDirectories: true)
+        let screen = try image(FakeBoard.week, size: MadeUp.screen), face = GoodFrames.you(in: try image(photo("presenter"), size: MadeUp.face), mirror: true)
+        let thumbnail = try XCTUnwrap(Thumbnail.draw(Post.Picture(design: .window, words: "Plan it on Monday"), .init(face: face, screen: screen), look: Look(), size: CGSize(width: 1280, height: 720)))
+        try XCTUnwrap(Thumbnail.jpeg(thumbnail)).write(to: package.appendingPathComponent("1 YouTube/YouTube thumbnail.jpg"))
         for name in ["Recording 2026-12-12 at 09.15.00", "Recording 2026-12-14 at 16.40.21"] {
             try fm.copyItem(at: before.screen, to: earlier.appendingPathComponent("\(name).mov"))
             try fm.copyItem(at: try XCTUnwrap(before.webcam), to: earlier.appendingPathComponent("\(name).webcam.mov"))
@@ -244,6 +287,8 @@ final class PictureTests: XCTestCase {
         try await shoot("4-small", size: MadeUp.smallWindow)
         projects.show(projects.all.first { $0.recordings.count == 2 }?.project)
         try await shoot("5-page")
+        projects.show(week1)
+        try await shoot("5-page-with-posts", size: CGSize(width: 1320, height: 1080))
         projects.show(projects.earlier?.project)
         try await shoot("6-earlier")
 
@@ -404,6 +449,86 @@ final class PictureTests: XCTestCase {
         try await self.shoot("projects-9-finished", ContentView(studio: studio), size: CGSize(width: 1320, height: 1000))
     }
 
+    /// The last step: everything to post a video, from before you press the button to what is in the folder.
+    func testPosting() async throws {
+        let defaults = try makeDefaults(), projects = await makeProjects(defaults)
+        let recorder = RecorderModel(micDevices: MadeUpMicrophones(), micPreference: MicrophonePreference(defaults: defaults))
+        recorder.pretend(.stopped)
+        let project = try XCTUnwrap(projects.make("Connect your files to Claude"))
+        await projects.settle()
+        let recording = try await makeTake(in: project)
+        try Take.file.write(forVideo: recording.screen)
+        let claude = StandInClaude([Take.texts, Take.short])
+        let model = DirectingModel(claude: claude, defaults: defaults, project: project), posting = model.posting
+        func shoot(_ name: String, _ page: PostPage = .picture, size: CGSize = MadeUp.window) async throws {
+            let studio = Studio(projects: projects, recorder: recorder, directing: model, room: .direct)
+            try await self.shoot("post-\(name)", ContentView(studio: studio, page: page), size: size)
+        }
+        func finish() async throws {
+            for _ in 0..<6000 where model.work != nil || model.exportProgress != nil { try await Task.sleep(for: .milliseconds(50)) }
+            await posting.settle()
+            for _ in 0..<500 where posting.isDrawing { try await Task.sleep(for: .milliseconds(20)) }
+            XCTAssertNil(model.problem)
+            XCTAssertNil(posting.problem)
+        }
+        model.open(recording)
+        try await wait(for: model)
+        posting.open()
+        try await shoot("01-before")
+        posting.setArticle(.substack, true)
+        posting.setArticle(.x, true)
+        try await shoot("02-before-with-articles", size: MadeUp.smallWindow)
+        claude.isThinking = true
+        posting.getReady()
+        try await shoot("03-claude-is-writing")
+        try await shoot("03-claude-is-writing-youtube", .place(.youTube))
+        claude.isThinking = false
+        try await finish()
+        print("in the folder: \(try fm.subpathsOfDirectory(atPath: XCTUnwrap(posting.inside.folder).path).sorted().joined(separator: ", "))")
+
+        let long = CGSize(width: 1320, height: 2100)
+        try await shoot("04-thumbnail")
+        try await shoot("04-thumbnail-all", size: CGSize(width: 1320, height: 1500))
+        try await shoot("04-thumbnail-small", size: MadeUp.smallWindow)
+        try await shoot("05-youtube", .place(.youTube))
+        try await shoot("05-youtube-all", .place(.youTube), size: long)
+        try await shoot("06-substack", .place(.substack))
+        try await shoot("06-substack-all", .place(.substack), size: long)
+        try await shoot("07-x-all", .place(.x), size: CGSize(width: 1320, height: 2900))
+        posting.clipboard = NSPasteboard.withUniqueName()
+        posting.copy(.youTubeTitle)
+        posting.setLink(.youTube, of: 1, to: "https://youtu.be/abcdefghijk")
+        posting.setLink(.substack, of: 1, to: "https://maya.substack.com/p/claude-reads-your-files")
+        posting.fill("[how long it took you]", with: "one minute")
+        posting.setPicture { $0.design = .window }
+        try await finish()
+        try await shoot("08-with-links", .place(.x))
+        try await shoot("08-copied", .place(.youTube), size: MadeUp.smallWindow)
+        try await shoot("09-other-look")
+        // Everything that was made, to look at by itself.
+        let kept = out.appendingPathComponent("Ready to post", isDirectory: true)
+        try? fm.removeItem(at: kept)
+        try fm.copyItem(at: project.folder(.posts), to: kept)
+
+        // A short, and the moment that you see when a video is made.
+        posting.leave()
+        model.show(video: 2)
+        try await wait(for: model)
+        posting.setArticle(.substack, false)
+        posting.setArticle(.x, false)
+        posting.open()
+        posting.getReady()
+        try await finish()
+        try await shoot("10-short")
+        posting.leave()
+        try await shoot("11-made")
+        await projects.refresh()
+        projects.show(project)
+        let studio = Studio(projects: projects, recorder: recorder, directing: model)
+        try await self.shoot("post-12-project", ContentView(studio: studio), size: CGSize(width: 1320, height: 1080))
+        model.close()
+    }
+
     /// Settings, where you connect your own Claude and check it, and what you see of that in the other rooms.
     func testClaude() async throws {
         let defaults = try makeDefaults(isChecked: false), projects = await makeProjects(defaults), mac = MadeUpMac(), box = folder.appendingPathComponent("box", isDirectory: true)
@@ -420,9 +545,9 @@ final class PictureTests: XCTestCase {
             try await self.shoot("claude-\(name)", ContentView(studio: studio, hearing: { hearing }), size: size, video: video)
         }
         /// What the extension does: it says hello, Claude reads the question, and Claude hands in an answer.
-        func hello(_ reading: String = "") throws {
+        func hello(_ reading: String = "", generation: Int = Mailbox.generation) throws {
             try fm.createDirectory(at: box, withIntermediateDirectories: true)
-            try Data(#"{"generation":1,"reading":"\#(reading)"}"#.utf8).write(to: box.appendingPathComponent("claude.json"))
+            try Data(#"{"generation":\#(generation),"reading":"\#(reading)"}"#.utf8).write(to: box.appendingPathComponent("claude.json"))
             claude.look()
         }
         func ticket() throws -> String {
@@ -499,6 +624,15 @@ final class PictureTests: XCTestCase {
         try await ask()
         try await shoot("13-before-claude-opens-desk", in: .direct, video: frame)
         model.stopAsking()
+
+        // A newer version of the app, while Claude still has the add-on from before.
+        defaults.removeObject(forKey: "claude.added")
+        try hello(generation: Mailbox.generation - 1)
+        XCTAssertTrue(claude.needsNewExtension)
+        try await shoot("16-new-add-on")
+        try await shoot("16-new-add-on-projects", in: .projects)
+        try await shoot("16-new-add-on-desk", in: .direct, video: frame)
+        try hello()
 
         // The check by hand, and one through Claude Code that doesn't work.
         claude.pick(.paste)
@@ -723,6 +857,35 @@ private enum Take {
         ]),
         Video(id: 3, format: .tall, name: "Three hours a week", cuts: [Cut(id: 1, shots: [Shot(line: "p3", layout: .face, title: "Three hours back"), Shot(line: "p4", layout: .face)], said: "A quick one.")]),
     ], clips: [Clip(id: "c1", file: "My desk.mov", about: "My desk, with the laptop open", seconds: 3.9)], look: Look(name: MadeUp.name, role: MadeUp.role))
+}
+
+/// What Claude writes to go with that take, in these pictures.
+private extension Take {
+    static let texts = #"""
+        {"structured_output":{"shots":[],"broll":[],"fixes":[],"said":"I led with the three hours a week, because that is the strongest thing you say. Check the steps in the article before you post it.",
+        "rule":"","ask":"How long did it take you the first time?","post":{
+        "topic":"Connect Claude to your files",
+        "titles":["Claude reads your files: a one-minute set-up","Connect your drive to Claude, step by step"],
+        "pictureWords":["3 hours back","Ask your files","One minute, once","No more copying"],
+        "youTubeTitle":"How to connect Claude to your files",
+        "youTubeDescription":"Claude can read your own files, so you can ask about a report without copying it into a chat first. You set it up once, and it takes about a minute.\n\nIn this video I open the connectors, connect my drive, and choose what Claude may see. Then I ask a question the way I would ask a colleague, and it finds the right file by itself.\n\nThe same steps work for your calendar and your mail. Start with one app, and see what you stop doing by hand.",
+        "youTubeTags":"Claude, Claude connectors, connect files to Claude, AI for project managers, Google Drive, work with your files, save time at work",
+        "substackTitle":"How to connect Claude to your files",
+        "substackSubtitle":"Set it up in a minute, and ask about your reports without copying them into a chat.",
+        "substackArticle":"Most of the time I lose to AI goes into feeding it. I look for a report, copy it, paste it and explain what it is, and then I do the same again the next day.\n\nClaude can read those files itself. This is how I set that up, and at the end you can ask about any document in your drive.\n\n[YouTube link]\n\n## Step 1: open the connectors\n\nA connector gives Claude access to **one app** that you already use. You find them in the settings:\n\n1. Open **Connectors**.\n2. Find your drive, and press **Connect**.\n3. Sign in, and choose what Claude may see.\n\n## Step 2: ask it like a colleague\n\nYou don't have to say where the file is. Ask for what you need:\n\n```\nWhich report did we send in March?\nGive me the three decisions in it, and who they are for.\n```\n\n## Check what you get\n\n- Open the file that it found, and see whether it is the newest one.\n- Compare every number with the source.\n\nIt took me [how long it took you] the first time. The same steps work for your calendar and your mail.\n\nWhat would you ask your files first?",
+        "xPost":"I stopped copying reports into Claude. It reads them in my drive now, and that saves me three hours every week. Here is the whole set-up, in one minute.",
+        "promo1":"Looking for a file, copying it and explaining it takes longer than the question.\n\nConnect your drive once, and you only ask the question.\n\n[YouTube link]",
+        "promo2":"Choose what Claude may see before you connect anything.\n\nOne folder is enough to start with, and you can add more later.\n\n[Substack link]",
+        "promo3":"If Claude could read one folder of yours today, which one would save you the most work?\n\n[X article link]",
+        "xArticleTitle":"How I let Claude read my files",
+        "xArticle":"I run a lot of projects, and every one of them has its own reports. I used to copy them into a chat, one by one.\n\n## The problem\n\nCopying is slow, and it goes wrong. I pasted an older version more than once.\n\n## What I do now\n\nI connected my drive to Claude. I chose what it may see, and I ask my question the way I would ask a colleague.\n\n- It finds the file by itself.\n- It tells me where the answer comes from.\n\n## Where it falls short\n\nIt can still pick an older file, so I open what it found.\n\nThe prompts that I use are complete on Substack.\n\n[Substack link]"}}}
+        """#
+    static let short = #"""
+        {"structured_output":{"shots":[],"broll":[],"fixes":[],"said":"A short text for a short video.","rule":"","ask":"","post":{"topic":"Never copy and paste","titles":["Claude finds the file for you"],
+        "pictureWords":["Stop copying","3 hours back"],"youTubeTitle":"Ask Claude about your files","youTubeDescription":"Connect your drive to Claude once, and ask about any file in it.","youTubeTags":"Claude, files",
+        "substackTitle":"Ask your files a question","substackSubtitle":"Connect your drive once.","substackPost":"I used to copy reports into Claude. Now it reads them itself.\n\n[YouTube link]\n\nWhich file would you ask about first?",
+        "xPost":"Claude reads my files now, so I only ask the question.","promo1":"One minute to set up.\n\n[YouTube link]","promo2":"Start with one folder.\n\n[Substack link]","promo3":"Which folder would you start with?\n\n[YouTube link]"}}}
+        """#
 }
 
 /// A made-up Mac screen with the text sizes real apps have.

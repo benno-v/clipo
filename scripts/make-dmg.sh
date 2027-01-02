@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds the downloadable installer, such as build/Clipo-2.4.dmg
+# Builds the downloadable installer, such as build/Clipo-2.5.dmg
 #
 # The disk image holds the app for other people (make-app.sh says how it differs from your own) and
 # a link to the Applications folder, so people install by dragging one onto the other, in a branded

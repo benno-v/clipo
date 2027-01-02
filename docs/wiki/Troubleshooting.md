@@ -150,7 +150,13 @@ The question was taken back, because you pressed **Stop** or quit Clipo. Press t
 - Did Claude write its answer in the chat? Type "Hand in your answer to Clipo".
 - Has your Claude plan reached its limit? Claude says so in the chat. Press **Stop** in Clipo and ask again later. Your cut and your notes are still there.
 
-### It says there is no cut in what I pasted
+### It says that Claude still uses the add-on of an earlier Clipo
+
+Version 2.5 came with a new add-on, because Claude can now write texts too. In Clipo, open **Settings** and press **Open it in Claude**. In Claude, press **Install**, or **Update** if it says that. Then ask again.
+
+Does nothing open in Claude? Then remove Clipo from Claude first: **Settings**, **Desktop app**, **Manage** next to **Extensions**. Quit Claude, open it again, and press **Open it again** in Clipo.
+
+### It says there is no answer in what I pasted
 
 - Copy the whole answer in Claude. The copy button under it does that.
 - Does the answer stop halfway? Type "Write the whole answer again" in Claude, and copy that one.
@@ -213,6 +219,18 @@ Press **Undo** at the top, or **Command and Z**. Every cut is also kept, so you 
 
 - Pick a piece under **Style** and turn up **Loudness**.
 - Music goes down by itself while you talk. It comes up again in the pauses.
+
+### The folder isn't where the app put it
+
+You moved the folder under **Ready to post**, or gave it another name in Finder. Then it is yours, and Clipo leaves it alone. Press **Make it again** to get a new one that follows your changes.
+
+### There is only a link on Substack where my video should be
+
+Cut that link in the editor on Substack and paste it once more, by itself on an empty line. [Substack then shows the video](https://on.substack.com/p/how-to-use-the-substack-editor).
+
+### YouTube doesn't take my thumbnail
+
+YouTube only takes your own picture when your account is verified. [You do that once, with a code on your phone](https://support.google.com/youtube/answer/171664?hl=en).
 
 ### The button for YouTube chapters isn't there
 

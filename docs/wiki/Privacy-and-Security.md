@@ -4,7 +4,7 @@ A screen recorder sees everything on your screen and hears everything you say. C
 
 ## What goes to Claude, and when
 
-Nothing, until you ask for a cut, for pictures or for shorts. Then:
+Nothing, until you ask for a cut, for pictures, for shorts or for the texts of a post. Then:
 
 | Goes to your Claude account | Stays on your Mac |
 |---|---|
@@ -13,6 +13,7 @@ Nothing, until you ask for a cut, for pictures or for shorts. Then:
 | Whether you clicked or moved the pointer during a line | Where you clicked |
 | The current cut, your notes and your taste | Any picture of your screen or your face |
 | What you wrote about your own clips, how long they are and whether they have sound | Your clips and songs themselves |
+| For a post: the texts that you have by then, your wishes for them, and what you wrote about the way you write | Your thumbnails, your links, and your own lines for under a description |
 | | File names, the names of your projects, your name and the name of your Mac |
 
 The words go to the Claude that you use yourself, as a normal chat. You can read it back there, and delete it. The app has no Claude account, key or password of its own. How Anthropic handles the text depends on your own Claude plan and its privacy settings.
@@ -20,6 +21,8 @@ The words go to the Claude that you use yourself, as a normal chat. You can read
 **Check it now** in **Settings** also asks Claude something. It is one small question that is the same for everybody, with nothing of yours in it.
 
 **Whatever you say out loud is in those words.** Don't read out passwords, client names or other secrets while you record. If you only record and never ask for a cut, nothing leaves your Mac.
+
+**Clipo posts nothing.** You copy a text and paste it where you want it. **Open in X** hands that one text to your browser, which opens a new post with it. It isn't posted until you press **Post** there.
 
 ## How the app reaches Claude without the internet
 
@@ -53,7 +56,7 @@ macOS enforces these limits, not the app's own good behaviour.
 | The **camera**, after you allow it | Documents, Desktop, Downloads or any other folder by itself |
 | The **microphone**, after you allow it | Your keyboard |
 | The **screen**, after you allow it | Other apps' data |
-| **What you pick yourself**: another folder for your projects, a clip or a song | Anything you didn't pick |
+| **What you pick yourself**: another folder for your projects, a clip or a song | Anything you didn't pick, and your accounts on YouTube, Substack and X |
 
 macOS has one permission for what you pick, and since version 2.1 that includes writing. The app needs it to save your projects in a folder of your choice. It also means that macOS itself no longer stops the app from changing a clip that you pick. The app's own code never does: it copies the clip and works with the copy. A test checks that the original is still the same.
 

@@ -7,12 +7,12 @@ Clipo is free, and you don't have to subscribe to use it. You need:
 - A Mac with **macOS 14 Sonoma or later**. It can have an Apple chip or an Intel chip. To see what you have, open the Apple menu and pick **About This Mac**.
 - The password of that Mac.
 - A Claude account, for the directing. A free one works too, with a lower limit.
-- The file `Clipo-2.4.dmg`. [Download it here](https://github.com/benno-v/clipo/releases/download/v2.4/Clipo-2.4.dmg).
+- The file `Clipo-2.5.dmg`. [Download it here](https://github.com/benno-v/clipo/releases/download/v2.5/Clipo-2.5.dmg).
 
 ## Put it on your Mac
 
 1. **Get the file.** Press the link above. Does Safari ask if that site may download? Press **Allow**. Does the file come by AirDrop? Press **Accept**. Both ways, it lands in your Downloads folder.
-2. **Open it.** Open Downloads in Finder and double-click `Clipo-2.4.dmg`. A small white window opens. It may do that by itself.
+2. **Open it.** Open Downloads in Finder and double-click `Clipo-2.5.dmg`. A small white window opens. It may do that by itself.
 3. **Drag the icon onto Applications.** That installs Clipo. Then close the window. Don't open Clipo in there, because it only works from Applications.
 
 Do you still have an app called **Capture Only**? That is this app under its old name. Quit it and drag it to the Bin. Your recordings and settings stay.
@@ -59,14 +59,14 @@ You say what you think. Claude makes the cuts.
 19. **Press Direct this recording, then A short.** Your Mac writes down what you said, and your voice stays on it. With an Intel chip that takes about as long as the recording. Did you skip the part about your voice? Then Clipo asks for it now, and says what to do.
 20. **Press Let Claude make the first cut.** Claude opens with the same line as before. Press **Return** there, and go back to Clipo. The cut comes in by itself.
 21. **Watch it, and say what you think.** Type it the way you would say it to a person. Then press **Make the next cut**, and press **Return** in Claude again. Do this until you like it.
-22. **Press Make the video.** It is at the top on the right. When the video is ready, press **Show in Finder**, and watch your first video.
+22. **Press Make the video.** It is at the top on the right. When the video is ready, press **Show in Finder**, and watch your first video. Would you like to post one? **Get ready to post** makes the thumbnails and all the texts that go with it. [This is how it works](wiki/Getting-Ready-to-Post.md).
 
 ## If something goes differently
 
 | What you see | What you do |
 |---|---|
-| macOS says that `Clipo-2.4.dmg` was not opened | Press **Done**. Then allow that file the way you allow Clipo in steps 5 and 6, and open it once more. |
-| macOS says that it is damaged | Something went wrong on the way. Throw it in the Bin, and download it again. Does macOS say the same again? Then take `Clipo-2.4.zip`, [next to the installer](https://github.com/benno-v/clipo/releases/latest). It has the same app in it. Double-click that file, and drag Clipo onto Applications in Finder. |
+| macOS says that `Clipo-2.5.dmg` was not opened | Press **Done**. Then allow that file the way you allow Clipo in steps 5 and 6, and open it once more. |
+| macOS says that it is damaged | Something went wrong on the way. Throw it in the Bin, and download it again. Does macOS say the same again? Then take `Clipo-2.5.zip`, [next to the installer](https://github.com/benno-v/clipo/releases/latest). It has the same app in it. Double-click that file, and drag Clipo onto Applications in Finder. |
 | Clipo says that you should put it in Applications first | You opened the one in the white window. Drag it onto Applications, and open it there. |
 | macOS says that Clipo differs from previously opened versions | You had another version of Clipo on this Mac. That is fine, so open it. |
 | Clipo is on in the list, but it still asks to see your screen | Quit Clipo with Command and Q, and open it again. Still the same? Then that switch belongs to an earlier Clipo. Click Clipo in the list and press the minus button. Then press the plus button, and pick Clipo in Applications. |
@@ -83,15 +83,15 @@ More problems and answers are in [Troubleshooting](wiki/Troubleshooting.md).
 - It records your screen, your camera and your microphone into separate files. Each project is one folder in **Movies > Clipo**, or in another folder that you choose. Only your Mac account can open them.
 - It never throws anything away without asking. What you throw away goes to the Bin.
 - It has no internet access of its own.
-- When you ask for a cut, for pictures or for shorts, your words go to your own Claude account, the way you connected it: what you said, how long each line is, whether you clicked or moved the pointer, what you wrote about your own clips, how long they are and whether they have sound, the current cut, your notes and your taste rules. The video, the sound, the pictures and your clips stay on your Mac. If you never ask, nothing is sent.
+- When you ask for a cut, for pictures, for shorts or for the texts of a post, your words go to your own Claude account, the way you connected it: what you said, how long each line is, whether you clicked or moved the pointer, what you wrote about your own clips, how long they are and whether they have sound, the current cut, your notes and your taste rules. For a post it is also the texts that you have by then, and what you wrote about the way you write. The video, the sound, the pictures, your links and your clips stay on your Mac. If you never ask, nothing is sent.
 - It runs in Apple's App Sandbox, so it can only reach your Movies folder, the camera, the microphone, the screen and what you pick yourself. That is a folder for your projects, or a clip or a song. The app copies a clip or a song and leaves the original as it is.
 
 ## Checking the file (optional)
 
-[Next to the installer](https://github.com/benno-v/clipo/releases/latest) is a small file, `Clipo-2.4.dmg.sha256`, with a long number in it. To see if your file is exactly the same, open **Terminal** and type:
+[Next to the installer](https://github.com/benno-v/clipo/releases/latest) is a small file, `Clipo-2.5.dmg.sha256`, with a long number in it. To see if your file is exactly the same, open **Terminal** and type:
 
 ```sh
-shasum -a 256 ~/Downloads/Clipo-2.4.dmg
+shasum -a 256 ~/Downloads/Clipo-2.5.dmg
 ```
 
 The number that it prints should match.
@@ -103,6 +103,7 @@ Clipo has no internet access, so it can't tell you that there is a newer one. Yo
 1. Quit Clipo with **Command and Q**.
 2. Open the new file, and drag Clipo onto **Applications** again. Finder asks if it may replace the old one. Press **Replace**.
 3. Do steps 4 to 6 once more, because Apple hasn't checked this version either. Does macOS say that Clipo differs from previously opened versions? That is right, so open it.
+4. Does **Settings** say that Claude still uses the add-on of an earlier Clipo? Press **Open it in Claude**, and then **Install** in Claude, or **Update** if it says that. That is how it goes when you come from version 2.4 or earlier.
 
 Your permissions, your projects, your settings and the connection to Claude stay. Does Clipo ask to see your screen again, while it is on in the list? Then look at [If something goes differently](#if-something-goes-differently).
 

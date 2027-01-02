@@ -64,7 +64,8 @@ else
 fi
 
 # A copy that is open is never touched: it may be recording right now.
-is_open() { pgrep -f "/$(basename "$1")/Contents/MacOS/$APP_NAME( |\$)" >/dev/null; }
+# It looks at this one only, so your own Clipo in Applications can stay open while you build another.
+is_open() { pgrep -f "^$(cd "$(dirname "$1")" 2>/dev/null && pwd -P)/$(basename "$1")/Contents/MacOS/$APP_NAME( |\$)" >/dev/null; }
 stop_if_open() {
     if is_open "$APP"; then
         echo "" >&2

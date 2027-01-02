@@ -5,7 +5,7 @@ import Foundation
 /// the answer, and both are deleted as soon as the answer is in.
 struct Mailbox: Sendable {
     /// The same number as in claude-extension/server.js. It goes up when both sides have to be renewed together.
-    static let generation = 1
+    static let generation = 2
 
     /// What the add-on writes down when the Claude app starts it.
     struct Hello: Decodable {

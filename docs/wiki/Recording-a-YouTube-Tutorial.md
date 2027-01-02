@@ -63,7 +63,7 @@ Three things to check before you publish:
 2. Look for anything private on the screen.
 3. Read the captions. If a word is wrong, say so in a note, or put it right yourself under **Moment**.
 
-For a full-size video with chapters, press **Copy YouTube chapters** and paste them in the description on YouTube.
+Then press **Get ready to post**. You get a thumbnail, a title, a description with your chapters in it, tags, and what you need to tell people about the video on Substack and X. [Getting ready to post](Getting-Ready-to-Post.md) goes through it.
 
 ## Turning one take into many videos
 
@@ -88,6 +88,6 @@ A typical take with webcam and microphone gives you four files, in a folder of i
 
 Keep these files together and don't rename just one of them. Their shared name is how the app knows they belong together.
 
-The finished videos are in the same project, under **Full size** and **Shorts**. You can call those what you like.
+The finished videos are in the same project, under **Full size** and **Shorts**. You can call those what you like. What goes with them is under **Ready to post**.
 
 Done with the video and short of room? Pick **Keep only the finished videos** in the menu of the project. [Projects and files](Projects-and-Files.md) explains it.

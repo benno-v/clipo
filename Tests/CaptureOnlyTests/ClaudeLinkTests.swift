@@ -2,13 +2,41 @@ import XCTest
 @testable import CaptureOnly
 
 extension DirectingModel {
-    /// A room with a stand-in for Claude, asked the way Claude Code is asked.
-    convenience init(claude: any CutWriting, defaults: UserDefaults, project: Project? = nil,
+    /// A room with a stand-in for Claude, asked the way Claude Code is asked. What it throws away stays where it is.
+    convenience init(claude: any CutWriting, defaults: UserDefaults, project: Project? = nil, bin: Bin = Bin { _ in },
                      hear: @escaping Hearing = { try await Transcriber.words(in: $0, progress: $1) }) {
         let nowhere = Mailbox(folder: FileManager.default.temporaryDirectory.appendingPathComponent("no-mailbox-\(UUID().uuidString)"))
         // Nobody else picks this way for you.
         if claude.isReady { defaults.set(ClaudeLink.Way.code.rawValue, forKey: "claude.way") }
-        self.init(claude: ClaudeLink(code: claude, mailbox: nowhere, mac: MadeUpMac().mac, defaults: defaults, extensionFile: nil), defaults: defaults, project: project, hear: hear)
+        self.init(claude: ClaudeLink(code: claude, mailbox: nowhere, mac: MadeUpMac().mac, defaults: defaults, extensionFile: nil), defaults: defaults, project: project,
+                  bin: bin, hear: hear)
+    }
+}
+
+/// Gives fixed answers, one after the other, and remembers what it was asked.
+final class StandInClaude: CutWriting, @unchecked Sendable {
+    private let lock = NSLock()
+    private var answers: [String]
+    private var asked: [String] = []
+    private var isHeld = false
+
+    init(_ answers: [String]) { self.answers = answers }
+
+    var isReady: Bool { true }
+    var questions: [String] { lock.withLock { asked } }
+    /// While this is true it is still thinking.
+    var isThinking: Bool {
+        get { lock.withLock { isHeld } }
+        set { lock.withLock { isHeld = newValue } }
+    }
+
+    func reply(to prompt: String) async throws -> CutReply {
+        let answer = lock.withLock {
+            asked.append(prompt)
+            return answers.isEmpty ? "" : answers.removeFirst()
+        }
+        while isThinking { try await Task.sleep(for: .milliseconds(20)) }
+        return try ClaudeConnector.decode(Data(answer.utf8))
     }
 }
 
@@ -172,6 +200,43 @@ final class ClaudeLinkTests: XCTestCase {
         bare.addExtension()
         XCTAssertNotNil(bare.problem)
         XCTAssertEqual(mac.openedFiles.count, 1)
+    }
+
+    /// Your Claude has the add-on of an earlier version, which can't carry the texts for your videos.
+    func testANewVersionNeedsItsNewExtension() async throws {
+        let old = Mailbox.generation - 1
+        mac.hasClaudeApp = true
+        try hello(generation: old)
+        defaults.set(old, forKey: "claude.added")
+        let link = makeLink()
+        XCTAssertEqual(link.way, .app, "you don't have to start from scratch")
+        XCTAssertFalse(link.isReady)
+        XCTAssertTrue(link.needsNewExtension && link.needsYou)
+
+        // You say that you added it, but it is still the old one that reads the question.
+        link.addExtension()
+        XCTAssertEqual(mac.openedFiles.count, 1)
+        link.finishAdding()
+        XCTAssertTrue(link.isReady)
+        XCTAssertFalse(link.needsNewExtension)
+        let asking = Task { try await link.reply(to: "Shorter") }
+        try await wait(for: "the question") { fm.fileExists(atPath: question.path) }
+        try hello(generation: old, reading: waiting().ticket)
+        guard case .failure(let error) = await asking.result else { return XCTFail("it can't carry every answer") }
+        XCTAssertTrue(error.localizedDescription.contains("Add the new one"), error.localizedDescription)
+        XCTAssertTrue(link.needsNewExtension)
+        XCTAssertFalse(fm.fileExists(atPath: question.path), "and no question is left behind")
+
+        try hello()
+        link.look()
+        XCTAssertTrue(link.isReady, "the new one says hello by itself")
+        XCTAssertFalse(link.needsNewExtension)
+
+        // By hand there is nothing to add.
+        try hello(generation: old)
+        link.pick(.paste)
+        XCTAssertTrue(link.isReady)
+        XCTAssertFalse(link.needsNewExtension)
     }
 
     // MARK: Checking it, and starting from scratch
@@ -479,9 +544,9 @@ final class ClaudeLinkTests: XCTestCase {
         mac.hasNoText = false
         link.pasteAnswer()
         XCTAssertEqual(mac.looks, 2)
-        XCTAssertTrue(link.problem?.contains("no cut") == true, "you were too quick, and pasted the question itself")
+        XCTAssertTrue(link.problem?.contains("no answer") == true, "you were too quick, and pasted the question itself")
         link.paste("I couldn't do it, sorry.")
-        XCTAssertTrue(link.problem?.contains("no cut") == true, link.problem ?? "no problem shown")
+        XCTAssertTrue(link.problem?.contains("no answer") == true, link.problem ?? "no problem shown")
         link.paste(#"{"ticket":"00000000","shots":[]}"#)
         XCTAssertTrue(link.problem?.contains("earlier question") == true, link.problem ?? "no problem shown")
         XCTAssertNotNil(link.turn, "you can try again")

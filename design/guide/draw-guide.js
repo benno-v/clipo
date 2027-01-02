@@ -40,9 +40,9 @@ const cuts = {
   start: ['app-record-2-ready', 1320, 0, 835, 470, 76],
   saved: ['app-record-4-saved', 1320, 12, 698, 470, 78],
   make: ['app-direct-03-what-to-make', 1320, 316, 284, 690, 380],
-  notes: ['app-direct-16-finished', 1320, 948, 449, 372, 268],
-  video: ['app-direct-05-notes', 1320, 1050, 33, 270, 47],
-  finished: ['app-direct-16-finished', 1320, 948, 121, 372, 118],
+  notes: ['app-direct-16-finished', 1320, 948, 491, 372, 266],
+  video: ['app-direct-05-notes', 1320, 1008, 33, 312, 47],
+  finished: ['app-direct-16-finished', 1320, 948, 121, 372, 157],
 };
 
 // MARK: The windows
@@ -135,7 +135,8 @@ const words = () => [
     ['Press Let Claude make the first cut', `Claude opens with the same line as before. Press <b>Return</b> there, and go back to ${name}. The cut comes in by itself.`],
     ['Watch it, and say what you think', 'Type it the way you would say it to a person. Then press <b>Make the next cut</b>, and press <b>Return</b> in Claude again. Do this until you like it.',
       piece('notes', [3.4, 81, 49, 15.5]), 'The notes, where you type what you think of the cut, with a ring around Make the next cut.'],
-    ['Press Make the video', 'It is at the top on the right. When the video is ready, press <b>Show in Finder</b>, and watch your first video.', piece('video', [37.5, 8, 60, 84]) + piece('finished', [3.4, 58, 41, 32]), 'The button Make the video, and the message that your video is ready, with a ring around Show in Finder.'],
+    ['Press Make the video', 'It is at the top on the right. When the video is ready, press <b>Show in Finder</b>, and watch your first video.', piece('video', [46, 8, 50.5, 84]) + piece('finished', [50.8, 69, 32, 23]), 'The button Make the video, and the message that your video is ready, with a ring around Show in Finder.',
+      'Would you like to post one? Get ready to post makes the thumbnails and all the texts that go with it.'],
   ] },
 ];
 
@@ -155,7 +156,7 @@ const stuck = [
 
 const ending = `
   <section><h2>If something goes differently</h2><dl>${stuck.map(([see, act]) => `<div><dt>${see}</dt><dd>${act}</dd></div>`).join('')}</dl></section>
-  <section class="two"><div><h2>What leaves your Mac</h2><p>Only words, and only when you ask for a cut, for pictures or for shorts. They go to your own Claude account: what you said, how long each line is, whether you clicked or moved the pointer, the cut you have, your notes and your taste. Of your own clips it is only what you wrote about them, how long they are and whether they have sound. The video, the sound and the pictures stay on your Mac. ${name} has no internet access of its own.</p></div>
+  <section class="two"><div><h2>What leaves your Mac</h2><p>Only words, and only when you ask for a cut, for pictures, for shorts or for the texts of a post. They go to your own Claude account: what you said, how long each line is, whether you clicked or moved the pointer, the cut you have, your notes and your taste. Of your own clips it is only what you wrote about them, how long they are and whether they have sound. For a post it is also the texts that you have by then, and what you wrote about the way you write. The video, the sound and the pictures stay on your Mac. ${name} has no internet access of its own.</p></div>
   <div><h2>Taking ${name} off your Mac again</h2><p>Quit ${name} and drag it from Applications to the Bin. In Claude, open Settings, then Desktop app, press Manage next to Extensions, and remove ${name} there. Your recordings and videos stay in Movies &gt; ${name} until you throw them away. Two small things stay that you don't see: your settings, and a hidden folder in Movies called .clipo-claude. They do nothing by themselves.</p></div></section>
   <section class="two like"><div><h2>Do you like ${name}?</h2><p>I built it fully with AI, and I find it very useful. It is free, and you don't have to subscribe to use it. If you like it, follow or subscribe to support my work.</p><p>${link('YouTube')}${link('X')}${link('Substack')}</p></div>
   <div><h2>Can you make it better?</h2><p>Everybody is welcome to help, also when you're not a developer. Tell me what you miss, or build it yourself, with or without AI.</p><p>${link('GitHub')}</p></div></section>

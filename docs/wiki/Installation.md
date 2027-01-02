@@ -4,7 +4,7 @@ Clipo runs on **macOS 14 Sonoma or later**, on Macs with an Apple chip and on Ma
 
 There are two ways to install it:
 
-- **From the installer.** Open `Clipo-2.4.dmg` and drag the app into Applications. See [Install from the DMG](#install-from-the-dmg) below.
+- **From the installer.** Open `Clipo-2.5.dmg` and drag the app into Applications. See [Install from the DMG](#install-from-the-dmg) below.
 - **From source.** Build it yourself. It takes about five minutes and you only type a few commands.
 
 ## What you need
@@ -15,7 +15,7 @@ There are two ways to install it:
 
 ## Install from the DMG
 
-1. [Download `Clipo-2.4.dmg`](https://github.com/benno-v/clipo/releases/download/v2.4/Clipo-2.4.dmg) and open it. Drag **Clipo** onto **Applications** and close that window.
+1. [Download `Clipo-2.5.dmg`](https://github.com/benno-v/clipo/releases/download/v2.5/Clipo-2.5.dmg) and open it. Drag **Clipo** onto **Applications** and close that window.
 2. Open Clipo from **Applications**. macOS stops it the first time, because Apple hasn't checked it. That takes a paid certificate, and Clipo has none. Press **Done**.
 3. Open **System Settings > Privacy & Security**, scroll down to **Security** and press **Open Anyway**. Press it once more, and type the password of your Mac.
 
@@ -118,6 +118,8 @@ To disconnect it, run `./scripts/connect-claude.sh --remove`.
 ## Updating
 
 **With the installer.** Quit Clipo, open [the newest `.dmg`](https://github.com/benno-v/clipo/releases/latest) and drag Clipo onto **Applications** again. Press **Replace**. macOS makes you allow it once more, and your permissions stay. [Getting a newer version](https://github.com/benno-v/clipo/blob/main/docs/INSTALL.md#getting-a-newer-version) has the steps.
+
+**The add-on in Claude.** Sometimes a newer Clipo comes with a newer add-on, as in version 2.5. Clipo sees that and says so in **Settings**. Press **Open it in Claude** there, and then **Install** in Claude, or **Update** if it says that.
 
 **From source.** Quit Clipo first. Then run:
 

@@ -7,6 +7,7 @@ import Foundation
 ///       Recordings/Recording 2026-12-29 at 15.04.05/   the untouched files, and your cuts
 ///       Full size/      finished videos, 16:9
 ///       Shorts/         finished videos, 9:16
+///       Ready to post/  for each video a folder with its thumbnails and texts, see `PostFolder`
 ///       Clips/          copies of your own videos
 ///       Music/          copies of your own songs
 ///       .project.json   hidden, shows that the app made this folder
@@ -16,7 +17,7 @@ import Foundation
 struct Project: Identifiable, Hashable, Sendable {
     /// The folders that the app makes in every project.
     enum Part: String, CaseIterable, Sendable {
-        case recordings = "Recordings", fullSize = "Full size", shorts = "Shorts", clips = "Clips", music = "Music"
+        case recordings = "Recordings", fullSize = "Full size", shorts = "Shorts", posts = "Ready to post", clips = "Clips", music = "Music"
     }
 
     struct Refused: LocalizedError {
@@ -67,6 +68,7 @@ struct Project: Identifiable, Hashable, Sendable {
         guard isEarlier else { return folder.appendingPathComponent(part.rawValue, isDirectory: true) }
         switch part {
         case .recordings, .fullSize, .shorts: return folder
+        case .posts: return folder.appendingPathComponent(part.rawValue, isDirectory: true)
         case .clips, .music: return folder.appendingPathComponent("Your files", isDirectory: true).appendingPathComponent(part.rawValue, isDirectory: true)
         }
     }
@@ -78,12 +80,12 @@ struct Project: Identifiable, Hashable, Sendable {
         }
     }
 
-    private static func isFolder(_ url: URL) -> Bool {
+    static func isFolder(_ url: URL) -> Bool {
         var isFolder: ObjCBool = false
         return FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) && isFolder.boolValue && !RecordingFiles.isSymbolicLink(url)
     }
 
-    fileprivate static func isFile(_ url: URL) -> Bool {
+    static func isFile(_ url: URL) -> Bool {
         var isFolder: ObjCBool = false
         return FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) && !isFolder.boolValue && !RecordingFiles.isSymbolicLink(url)
     }
@@ -126,7 +128,7 @@ struct Project: Identifiable, Hashable, Sendable {
     }
 
     /// A place that isn't taken yet.
-    private static func free(_ name: String, in folder: URL, ending: String = "", number: (Int) -> String = { " \($0)" }) throws -> URL {
+    static func free(_ name: String, in folder: URL, ending: String = "", number: (Int) -> String = { " \($0)" }) throws -> URL {
         for n in 1...9999 {
             let url = folder.appendingPathComponent(name + (n == 1 ? "" : number(n)) + ending, isDirectory: ending.isEmpty)
             if !FileManager.default.fileExists(atPath: url.path), !RecordingFiles.isSymbolicLink(url) { return url }
@@ -137,19 +139,25 @@ struct Project: Identifiable, Hashable, Sendable {
     /// Gives the project, and so its folder, another name.
     func renamed(to name: String) throws -> Project {
         try check()
-        let name = Self.clean(name), work = folder.deletingLastPathComponent()
+        let name = Self.clean(name)
         guard !isEarlier, !name.isEmpty, name != self.name else { return self }
-        var from = folder, to = work.appendingPathComponent(name, isDirectory: true)
+        return Project(try Self.rename(folder, to: name), isEarlier: false)
+    }
+
+    /// Gives a folder, or a file with this ending, another name. One that is taken gets a number.
+    static func rename(_ old: URL, to name: String, ending: String = "") throws -> URL {
+        let place = old.deletingLastPathComponent()
+        var from = old, to = place.appendingPathComponent(name + ending, isDirectory: ending.isEmpty)
         if RecordingFiles.isSameFile(from, to) {
             // Only other capitals. To most drives that is the same name, so it goes by way of another one.
-            let between = try Self.free(name + " (new name)", in: work)
+            let between = try free(name + " (new name)", in: place, ending: ending)
             try FileManager.default.moveItem(at: from, to: between)
             from = between
         } else {
-            to = try Self.free(name, in: work)
+            to = try free(name, in: place, ending: ending)
         }
         try FileManager.default.moveItem(at: from, to: to)
-        return Project(to, isEarlier: false)
+        return to
     }
 
     // MARK: - New files
@@ -190,8 +198,15 @@ struct Project: Identifiable, Hashable, Sendable {
         return try Self.free("\(title(of: video)), cut \(cut)", in: place, ending: ".mp4") { " (\($0))" }
     }
 
+    /// The finished video that was made last, if it is still there.
+    func finished(_ video: Video) -> URL? {
+        guard let made = video.made, PostFolder.isPlain(made.file) else { return nil }
+        let place = folder(video.format == .wide ? .fullSize : .shorts), file = place.appendingPathComponent(made.file)
+        return !RecordingFiles.isSymbolicLink(place) && Self.isFile(file) ? file : nil
+    }
+
     /// The name you gave the video, or else the project's name.
-    private func title(of video: Video) -> String {
+    func title(of video: Video) -> String {
         let title = Self.clean(video.name), usual = video.format.name
         if title.isEmpty || title == usual { return name }
         if title.hasPrefix(usual + " "), let number = Int(title.dropFirst(usual.count + 1)) { return "\(name) \(number)" }
@@ -290,7 +305,7 @@ struct Project: Identifiable, Hashable, Sendable {
     // MARK: - Throwing away
 
     /// Puts something from this project in the Bin. Nothing outside it, and never by way of a link.
-    private func discard(_ item: URL, into bin: Bin) throws {
+    func discard(_ item: URL, into bin: Bin) throws {
         try check()
         guard !RecordingFiles.isSymbolicLink(item), RecordingFiles.isInside(item, folder: folder) else {
             throw Refused(why: "“\(item.lastPathComponent)” isn't in this project, so it stays where it is.")
@@ -307,6 +322,7 @@ struct Project: Identifiable, Hashable, Sendable {
 
     func discard(_ video: ProjectContents.Finished, into bin: Bin) throws { try discard(video.file, into: bin) }
     func discard(_ own: ProjectContents.Own, into bin: Bin) throws { try discard(own.file, into: bin) }
+    func discard(_ package: ProjectContents.Package, into bin: Bin) throws { try discard(package.folder, into: bin) }
 
     /// All recordings at once. They take up most of the room, and the finished videos stay.
     func discardRecordings(into bin: Bin) throws {
@@ -473,16 +489,30 @@ struct ProjectContents: Identifiable, Sendable, Equatable {
         var id: URL { file }
     }
 
+    /// A folder with everything to post one video, see `PostFolder`.
+    struct Package: Identifiable, Sendable, Equatable {
+        var folder: URL
+        var date: Date
+        /// Without the copy of the video in it, because that takes no room of its own on the drive of a Mac.
+        var bytes: Int
+        var copied: Int
+        /// The thumbnail, to see which one it is.
+        var picture: URL?
+        var name: String { folder.lastPathComponent }
+        var id: URL { folder }
+    }
+
     let project: Project
     var recordings: [Recording]
     var finished: [Finished]
+    var packages: [Package]
     var own: [Own]
     var bytes: Int
     /// When something was last added or directed.
     var changed: Date
 
     var id: String { project.id }
-    var isEmpty: Bool { recordings.isEmpty && finished.isEmpty && own.isEmpty }
+    var isEmpty: Bool { recordings.isEmpty && finished.isEmpty && packages.isEmpty && own.isEmpty }
 
     func finished(_ format: VideoFormat) -> [Finished] { finished.filter { $0.format == format } }
 
@@ -513,12 +543,22 @@ struct ProjectContents: Identifiable, Sendable, Equatable {
         }
         .sorted { $0.date > $1.date }
 
+        let posts = project.folder(.posts), videos = Set(finished.map(\.bytes))
+        packages = (RecordingFiles.isSymbolicLink(posts) ? [] : (try? FileManager.default.contentsOfDirectory(atPath: posts.path)) ?? []).compactMap { name in
+            let folder = posts.appendingPathComponent(name, isDirectory: true)
+            guard !name.hasPrefix("."), Project.isFolder(folder) else { return nil }
+            let sizes = Project.sizes(in: folder).values, copied = sizes.filter(videos.contains).reduce(0, +)
+            return Package(folder: folder, date: date(folder) ?? .distantPast, bytes: sizes.reduce(0, +) - copied, copied: copied, picture: PostFolder.picture(in: folder))
+        }
+        .sorted { $0.date > $1.date }
+
         own = [OwnFiles.Kind.clip, .music].flatMap { kind in
             OwnFiles.all(kind, in: project).compactMap { OwnFiles.find($0, kind, in: project) }.map { Own(file: $0, kind: kind, bytes: size($0)) }
         }
 
         // Files that you put in the project yourself count too.
-        bytes = project.isEarlier ? (recordings.map(\.bytes) + finished.map(\.bytes) + own.map(\.bytes)).reduce(0, +) : size(project.folder)
+        bytes = project.isEarlier ? (recordings.map(\.bytes) + finished.map(\.bytes) + packages.map(\.bytes) + own.map(\.bytes)).reduce(0, +)
+            : size(project.folder) - packages.map(\.copied).reduce(0, +)
 
         let directed = recordings.compactMap { date(DirectingFile.url(forVideo: $0.recording.screen), .contentModificationDateKey) }
         changed = (recordings.map(\.recording.date) + directed + finished.map(\.date)).max() ?? date(project.folder) ?? .distantPast

@@ -9,18 +9,21 @@ enum DirectingTool: String, CaseIterable {
     case style = "Style"
 }
 
-/// The Directing room: watch the cut, say what you think, and Claude makes the next one.
+/// The Directing room: watch the cut, say what you think, and Claude makes the next one. Its last step is everything that
+/// you need to post the video.
 struct DirectingView<Rooms: View>: View {
     let model: DirectingModel
     let projects: ProjectsModel
     /// Switches between the rooms.
     let rooms: Rooms
     let tool: DirectingTool
+    let page: PostPage
 
     var body: some View {
         Group {
             switch model.stage {
-            case .ready: DirectingDesk(model: model, rooms: rooms, tool: tool)
+            case .ready:
+                if model.posting.isOpen { PostDesk(model: model, rooms: rooms, page: page) } else { DirectingDesk(model: model, rooms: rooms, tool: tool) }
             case .library: page { RecordingLibrary(model: model) }
             case .reading(let done): page {
                 if model.isNew {
@@ -103,7 +106,7 @@ private struct RecordingLibrary: View {
                 Text("Pick a recording. You watch, you say what you think, and Claude does the editing.")
                     .foregroundStyle(Theme.soft).padding(.top, 8).padding(.bottom, 26)
                 if !model.claudeReady {
-                    ConnectFirst(connect: model.goToSettings).frame(maxWidth: .infinity, alignment: .leading).padding(22).background(Theme.deck)
+                    ConnectFirst(claude: model.claude, connect: model.goToSettings).frame(maxWidth: .infinity, alignment: .leading).padding(22).background(Theme.deck)
                         .overlay { CornerMarks(length: 12).stroke(Theme.edge, lineWidth: 1.5) }
                         .padding(.bottom, 28)
                 }

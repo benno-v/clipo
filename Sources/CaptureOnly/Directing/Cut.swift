@@ -293,13 +293,30 @@ enum CutCheck {
         word.replacingOccurrences(of: "’", with: "'").trimmingCharacters(in: .alphanumerics.inverted).lowercased()
     }
 
-    /// One line of plain text, without control or direction-changing characters.
+    /// Control characters, and the ones that change the direction of a text.
+    private static let bad = CharacterSet.controlCharacters.union(.newlines).union(CharacterSet(charactersIn: "\u{202A}"..."\u{202E}"))
+        .union(CharacterSet(charactersIn: "\u{2066}"..."\u{2069}"))
+
+    /// One line of plain text, without any of those.
     static func plain(_ text: String, limit: Int) -> String {
-        let bad = CharacterSet.controlCharacters.union(.newlines).union(CharacterSet(charactersIn: "\u{202A}"..."\u{202E}"))
-            .union(CharacterSet(charactersIn: "\u{2066}"..."\u{2069}"))
         let cleaned = String(String.UnicodeScalarView(text.unicodeScalars.map { bad.contains($0) ? " " : $0 }))
         let trimmed = cleaned.trimmingCharacters(in: .whitespaces)
         return trimmed.count <= limit ? trimmed : String(trimmed.prefix(limit - 1)).trimmingCharacters(in: .whitespaces) + "…"
+    }
+
+    /// The same for a text of more lines. It keeps its line breaks, and the spaces that a line starts with.
+    static func text(_ text: String, limit: Int) -> String {
+        // Some emoji are held together by one of these.
+        let bad = bad.subtracting(CharacterSet(charactersIn: "\u{200C}\u{200D}"))
+        var lines: [String] = []
+        for line in text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n").components(separatedBy: "\n") {
+            var clean = String(String.UnicodeScalarView(line.replacingOccurrences(of: "\t", with: "    ").unicodeScalars.filter { !bad.contains($0) }))
+            while clean.last?.isWhitespace == true { clean.removeLast() }
+            // One empty line is enough.
+            if !clean.isEmpty || lines.last?.isEmpty == false { lines.append(clean) }
+        }
+        if lines.last?.isEmpty == true { lines.removeLast() }
+        return String(lines.joined(separator: "\n").prefix(limit))
     }
 }
 

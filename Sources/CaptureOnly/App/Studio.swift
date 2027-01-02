@@ -20,7 +20,7 @@ final class Studio {
         self.room = room
         projects.whereBusy = {
             if recorder.isBusy { return recorder.project }
-            return directing.isBusy || directing.adding > 0 ? directing.project : nil
+            return directing.isBusy || directing.adding > 0 ? directing.project : directing.posting.whereBusy
         }
         projects.went = { project in
             recorder.project = project.flatMap { $0.isEarlier ? nil : $0 }
@@ -39,16 +39,16 @@ final class Studio {
     var canLeave: Bool { !recorder.isBusy && projects.busy == nil }
 
     /// True while quitting would cost you something.
-    var isBusy: Bool { recorder.isBusy || projects.busy != nil || directing.exportProgress != nil }
+    var isBusy: Bool { recorder.isBusy || projects.busy != nil || directing.exportProgress != nil || directing.posting.whereBusy != nil }
 
     /// What the rooms have to tell you.
-    var problems: [String?] { [recorder.errorMessage, projects.problem, directing.problem] }
+    var problems: [String?] { [recorder.errorMessage, projects.problem, directing.problem, directing.posting.problem] }
 
-    /// Before the app quits: saves a running recording, and waits for files that are being moved and
-    /// for a video that is being made.
+    /// Before the app quits: saves a running recording, and waits for files that are being moved, for a
+    /// video that is being made and for the folder that it goes in.
     func finishUp() async {
         await recorder.finishUp()
         await projects.settle()
-        await directing.finishExport()
+        await directing.finishUp()
     }
 }

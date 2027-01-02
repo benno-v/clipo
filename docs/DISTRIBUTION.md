@@ -30,8 +30,8 @@ This takes a few minutes, because it builds the app twice: for Macs with an Appl
 
 You get these files in the `build` folder:
 
-- `Clipo-2.4.dmg`, the installer. Opening it shows a branded window: **Clipo** with an arrow to the **Applications** folder (people drag one onto the other), and below it **How to install** plus your links as clickable icons (GitHub, YouTube, Substack and so on, from `assets/installer/links.txt`).
-- `Clipo-2.4.zip`, exactly the same app without that window. It is plan B, for a Mac that says that the installer is damaged. Some people report that a newer macOS does that with an installer that Apple hasn't checked.
+- `Clipo-2.5.dmg`, the installer. Opening it shows a branded window: **Clipo** with an arrow to the **Applications** folder (people drag one onto the other), and below it **How to install** plus your links as clickable icons (GitHub, YouTube, Substack and so on, from `assets/installer/links.txt`).
+- `Clipo-2.5.zip`, exactly the same app without that window. It is plan B, for a Mac that says that the installer is damaged. Some people report that a newer macOS does that with an installer that Apple hasn't checked.
 - A `.sha256` file next to each of them, a checksum. You put this number on the download page, so anyone can check that the file was not changed on the way.
 
 **The app in it isn't quite the same as your own.** Everything works the same, except that this one:
@@ -139,7 +139,7 @@ Next to a button, say "macOS 14 Sonoma or later, with an Apple chip or an Intel 
 2. On GitHub, open [Releases](https://github.com/benno-v/clipo/releases), then **Draft a new release**.
 3. Tag: `v` and the version, such as `v2.5`. Title: `Clipo 2.5`.
 4. Drag in the four files from step 1.
-5. In the notes, say what is new and what people need: **macOS 14 Sonoma or later, with an Apple chip or an Intel chip**. Paste the two SHA-256 numbers.
+5. In the notes, say what is new and what people need: **macOS 14 Sonoma or later, with an Apple chip or an Intel chip**. Paste the two SHA-256 numbers. Did the add-on for Claude change? Say that people have to add it again, in **Settings**. Clipo tells them too.
 6. Click **Publish release**. This makes the files public.
 7. Change the address of the button in the README and on the website. The version is in it twice: `https://github.com/benno-v/clipo/releases/download/v2.5/Clipo-2.5.dmg`. The older address keeps working.
 

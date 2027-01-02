@@ -12,7 +12,7 @@ struct NotesPanel: View {
     var body: some View {
         if model.exported != nil { finished }
         if !model.claudeReady {
-            ConnectFirst(connect: model.goToSettings).padding(18)
+            ConnectFirst(claude: model.claude, connect: model.goToSettings).padding(18)
             Hairline()
         }
         editor
@@ -27,9 +27,10 @@ struct NotesPanel: View {
             StatusLight(name: "Done", state: .ready)
         } content: {
             Text(model.exportedPlace + (model.isExportPrivate ? ", and only you can open it." : ".")).small()
+            Text("Next come the thumbnails and the texts, for the places where you post it.").small()
             HStack(spacing: 8) {
-                Button("Show in Finder") { model.showExported() }.buttonStyle(CommandButton())
-                if model.timeline?.chapterList != nil { CopyChapters(model: model) }
+                Button("Get ready to post") { model.posting.open() }.buttonStyle(CommandButton())
+                Button("Show in Finder") { model.showExported() }.buttonStyle(LineButton())
             }
         }
     }
@@ -95,12 +96,22 @@ struct NotesPanel: View {
 
     private var taste: some View {
         Block("Your taste, so far") {
-            ForEach(model.rules, id: \.self) { rule in
-                HStack(alignment: .firstTextBaseline) {
-                    Text(rule).fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 8)
-                    Button("Forget") { model.forget(rule) }.buttonStyle(.plain).foregroundStyle(Theme.soft).font(.system(size: 12))
-                }
+            TasteList(rules: model.rules, forget: model.forget)
+        }
+    }
+}
+
+/// What Claude learned from your notes. You can take anything out again.
+struct TasteList: View {
+    let rules: [String]
+    let forget: (String) -> Void
+
+    var body: some View {
+        ForEach(rules, id: \.self) { rule in
+            HStack(alignment: .firstTextBaseline) {
+                Text(rule).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Button("Forget") { forget(rule) }.buttonStyle(.plain).foregroundStyle(Theme.soft).font(.system(size: 12))
             }
         }
     }
@@ -501,20 +512,7 @@ struct StylePanel: View {
 
     private var colour: some View {
         Block("Colour") {
-            HStack(spacing: 16) {
-                ForEach(Look.Accent.allCases) { accent in
-                    let isOn = accent == model.look.accent, rgb = accent.rgb
-                    Button { change { $0.accent = accent } } label: {
-                        Circle().fill(Color(red: rgb.0, green: rgb.1, blue: rgb.2)).frame(width: 20, height: 20)
-                            .padding(4)
-                            .overlay { if isOn { Circle().strokeBorder(Theme.white, lineWidth: 1.5) } }
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .help(accent.name).accessibilityLabel(accent.name)
-                    .accessibilityAddTraits(isOn ? .isSelected : [])
-                }
-            }
+            AccentDots(now: model.look.accent) { accent in change { $0.accent = accent } }
         }
     }
 

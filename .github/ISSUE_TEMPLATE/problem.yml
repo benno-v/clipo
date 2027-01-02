@@ -20,7 +20,7 @@ body:
     attributes:
       label: Which version of Clipo do you have?
       description: Press the gear at the top, and scroll down to About Clipo.
-      placeholder: "2.4"
+      placeholder: "2.5"
     validations:
       required: true
   - type: input

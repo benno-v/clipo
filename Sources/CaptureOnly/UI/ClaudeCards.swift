@@ -22,15 +22,17 @@ extension ClaudeLink.Way {
 
 /// Shown in the Directing room until your Claude is connected.
 struct ConnectFirst: View {
+    let claude: ClaudeLink
     let connect: () -> Void
 
     var body: some View {
+        let isNew = claude.needsNewExtension
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 7) {
-                Text("Connect your Claude first").font(.system(size: 17, weight: .semibold))
-                Text("It makes your cuts. You do this once.").words(Theme.soft)
+                Text(isNew ? "Add \(Brand.name) to Claude once more" : "Connect your Claude first").font(.system(size: 17, weight: .semibold))
+                Text(isNew ? "This \(Brand.name) came with a new add-on for Claude. It takes two steps." : "It makes your cuts and writes your texts. You do this once.").words(Theme.soft)
             }
-            Button("Connect your Claude", action: connect).buttonStyle(CommandButton())
+            Button(isNew ? "Show me the steps" : "Connect your Claude", action: connect).buttonStyle(CommandButton())
         }
     }
 }
@@ -46,12 +48,13 @@ struct ClaudeLine: View {
                 Circle().fill(Theme.amber).frame(width: 7, height: 7).frame(width: 17)
                 Text(words).lineLimit(1)
                 Spacer(minLength: 0)
-                Button(claude.isReady ? "Check it" : "Connect your Claude", action: settings).buttonStyle(LineButton())
+                Button(claude.isReady ? "Check it" : (claude.needsNewExtension ? "Add it" : "Connect your Claude"), action: settings).buttonStyle(LineButton())
             }
         }
     }
 
     private var words: String {
+        if claude.needsNewExtension { return "This \(Brand.name) came with a new add-on for Claude. Add it once more." }
         if !claude.isReady { return "Claude makes your cuts. It isn't connected yet." }
         return claude.problem == nil ? "Claude is set up, but you haven't checked it yet." : "Claude didn't answer when you checked it."
     }

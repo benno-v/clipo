@@ -188,20 +188,23 @@ Press **Make the video**. You get an MP4 with captions, saved in your project un
 
 For a full-size video with chapters, press **Copy YouTube chapters** and paste them in the description of your video. YouTube wants at least three, and the first one at 00:00. The button only shows when your chapters fit [YouTube's rules](https://support.google.com/youtube/answer/9884579?hl=en).
 
+Do you want to post it? Press **Get ready to post**. You get the thumbnails, the title, the description with these chapters in it, and the posts for Substack and X. [Getting ready to post](Getting-Ready-to-Post.md) explains it.
+
 The video looks the same as what you watched, because the app draws both the same way. **Watch the whole video once before you share it.** The app can't hide private things on your screen for you.
 
 Your recording never changes. You can make a new cut or a new video from it at any time.
 
 ## What goes to Claude
 
-Only when you ask for a cut, for pictures or for shorts:
+Only when you ask for a cut, for pictures, for shorts or for the texts of a post:
 
 - the words you said and how long each line is,
 - whether you clicked or moved the pointer during a line,
 - what you wrote about your own clips, how long they are and whether they have sound,
-- the current cut, your notes and your taste.
+- the current cut, your notes and your taste,
+- for a post: the texts that you have by then, your wishes for them, and what you wrote about the way you write.
 
-It goes to your own Claude account as a normal chat, and counts towards your plan. You can read it back there, and delete it. The video, the sound, the pictures, your clips and songs, file names and where you clicked stay on your Mac. Don't say passwords or other secrets out loud while you record. More is in [Privacy and security](Privacy-and-Security.md).
+It goes to your own Claude account as a normal chat, and counts towards your plan. You can read it back there, and delete it. The video, the sound, the pictures, your clips and songs, your links, file names and where you clicked stay on your Mac. Don't say passwords or other secrets out loud while you record. More is in [Privacy and security](Privacy-and-Security.md).
 
 ## Disconnecting Claude
 
